@@ -1,0 +1,85 @@
+name: Build Aether VPN (Tests & Android APK)
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  python-and-worker-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install Python dependencies
+        run: |
+          pip install -r requirements.txt pytest
+      - name: Run Python pytest suite
+        run: pytest -v
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run Cloudflare Pages Worker tests
+        run: |
+          cd cloudflare-pages-panel
+          node --test tests/worker.test.mjs
+
+  build-android-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+
+      - name: Download official libv2ray.aar (AndroidLibXrayLite v26.12.2)
+        run: |
+          mkdir -p android-app/app/libs
+          curl -fsSL -o android-app/app/libs/libv2ray.aar \
+            https://github.com/2dust/AndroidLibXrayLite/releases/download/v26.12.2/libv2ray.aar
+
+      - name: Run Android Unit Tests & Build Debug APK
+        working-directory: android-app
+        run: |
+          echo "sdk.dir=${ANDROID_HOME}" > local.properties
+          gradle testDebugUnitTest assembleDebug assembleRelease --no-daemon
+
+      - name: Sign Release APK with Ephemeral/CI Keystore
+        run: |
+          keytool -genkey -v -keystore aether-release.jks -alias aether \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass aetherpass -keypass aetherpass \
+            -dname "CN=Aether VPN, OU=Mobile, O=Aether, C=IR"
+          UNSIGNED_APK="android-app/app/build/outputs/apk/release/app-release-unsigned.apk"
+          SIGNED_APK="AetherVPN-v3.0-release.apk"
+          BUILD_TOOLS_DIR=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
+          "$BUILD_TOOLS_DIR/zipalign" -v -p 4 "$UNSIGNED_APK" aligned.apk
+          "$BUILD_TOOLS_DIR/apksigner" sign --ks aether-release.jks \
+            --ks-pass pass:aetherpass --key-pass pass:aetherpass \
+            --out "$SIGNED_APK" aligned.apk
+          cp android-app/app/build/outputs/apk/debug/app-debug.apk AetherVPN-v3.0-debug.apk
+
+      - name: Upload APK Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: AetherVPN-Android-APKs
+          path: |
+            AetherVPN-v3.0-release.apk
+            AetherVPN-v3.0-debug.apk

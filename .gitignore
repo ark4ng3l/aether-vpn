@@ -12,3 +12,10 @@ data/
 *.db
 *.db-journal
 .pytest_cache/
+android-app/.gradle/
+android-app/local.properties
+android-app/**/build/
+android-app/app/libs/*.aar
+*.apk
+*.jks
+

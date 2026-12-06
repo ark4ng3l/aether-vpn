@@ -1,10 +1,12 @@
-/* Aether VPN Frontend Controller - Strict CSP (No inline handlers, safe DOM rendering) */
+/* Aether VPN v3.0 Frontend Controller - Strict CSP, Live Tunnel Control, Batch 204 & Emergency */
 
 const state = {
   status: null,
   nodes: [],
   toolkitCode: "",
+  chainJson: "",
   toastTimer: null,
+  pollTimer: null,
 };
 
 function showToast(msg, isError = false) {
@@ -13,7 +15,7 @@ function showToast(msg, isError = false) {
   el.classList.remove("hidden", "err");
   if (isError) el.classList.add("err");
   clearTimeout(state.toastTimer);
-  state.toastTimer = setTimeout(() => el.classList.add("hidden"), 2800);
+  state.toastTimer = setTimeout(() => el.classList.add("hidden"), 3000);
 }
 
 async function copyText(text, successMsg = "در کلیپ‌بورد کپی شد!") {
@@ -25,7 +27,7 @@ async function copyText(text, successMsg = "در کلیپ‌بورد کپی شد
       return;
     }
   } catch {
-    // Fall through to legacy textarea copy for LAN HTTP contexts
+    // Fallback for plain HTTP LAN URLs
   }
   const ta = document.createElement("textarea");
   ta.value = text;
@@ -74,8 +76,70 @@ function switchTab(tabKey) {
     sec.classList.toggle("hidden", sec.id !== `tab-${tabKey}`);
   });
   if (tabKey === "nodes" && state.nodes.length === 0) loadNodes(false, false);
+  if (tabKey === "emergency") loadEmergency();
   if (tabKey === "custom") loadCustomPanel();
   if (tabKey === "toolkit") loadToolkit();
+}
+
+function formatBytes(bytes) {
+  const n = Number(bytes || 0);
+  if (n < 1024) return `${n} B`;
+  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+  if (n < 1024 * 1024 * 1024) return `${(n / (1024 * 1024)).toFixed(2)} MB`;
+  return `${(n / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+}
+
+function renderTunnelUI(tunnel) {
+  if (!tunnel) return;
+  const hero = document.getElementById("tunnel-hero");
+  const badge = document.getElementById("tunnel-state-badge");
+  const label = document.getElementById("tunnel-active-label");
+  const btnStop = document.getElementById("btn-disconnect");
+  const chkSys = document.getElementById("chk-sys-proxy");
+
+  hero.classList.toggle("active", !!tunnel.running);
+  btnStop.classList.toggle("hidden", !tunnel.running);
+  chkSys.checked = !!tunnel.system_proxy_enabled;
+
+  if (tunnel.running && tunnel.active) {
+    badge.className = "badge badge-ok";
+    badge.textContent = `متصل (${tunnel.uptime_sec}s)`;
+    const chainTag = tunnel.active.chain_warp ? " + زنجیره WARP" : "";
+    label.textContent = `فعال: ${tunnel.active.label}${chainTag} | پروکسی لوکال: 127.0.0.1:${tunnel.proxy_port}`;
+  } else {
+    badge.className = "badge badge-err";
+    badge.textContent = "خاموش";
+    const coreNote = tunnel.cores && tunnel.cores.xray ? "هسته Xray آماده" : "هسته Xray یافت نشد";
+    label.textContent = `پورت پروکسی محلی: 127.0.0.1:${tunnel.proxy_port} (${coreNote})`;
+  }
+
+  const st = tunnel.stats || {};
+  document.getElementById("stat-speed-down").textContent = `↓ ${st.down_kbps || 0} KB/s`;
+  document.getElementById("stat-speed-up").textContent = `↑ ${st.up_kbps || 0} KB/s`;
+  document.getElementById("stat-traffic-total").textContent = `مصرف: ↓${formatBytes(st.downlink)} / ↑${formatBytes(st.uplink)}`;
+
+  if (Array.isArray(tunnel.logs) && tunnel.logs.length > 0) {
+    const logEl = document.getElementById("tunnel-logs");
+    logEl.textContent = tunnel.logs.join("\n");
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+
+  const coreLbl = document.getElementById("detected-core-label");
+  if (coreLbl && tunnel.cores) {
+    coreLbl.textContent = tunnel.cores.xray
+      ? `هسته شناسایی‌شده: ${tunnel.cores.xray}`
+      : "هسته xray.exe یافت نشد؛ مسیر دستی را وارد کنید.";
+  }
+}
+
+async function pollTunnelStats() {
+  if (!state.status || (state.status.auth_required && !state.status.is_authenticated)) return;
+  try {
+    const res = await apiJson("/api/tunnel/status?stats=1");
+    if (res.tunnel) renderTunnelUI(res.tunnel);
+  } catch {
+    // Ignore transient poll errors
+  }
 }
 
 function updateSubscriptionBanner() {
@@ -127,7 +191,8 @@ async function init() {
         ? `${status.alive_configs_count} سالم / ${status.cached_configs_count}`
         : `${status.cached_configs_count} کش‌شده`;
 
-    // Populate LAN interfaces selector
+    renderTunnelUI(status.tunnel);
+
     const ipSelect = document.getElementById("lan-ip-select");
     ipSelect.textContent = "";
     const interfaces = status.interfaces || [];
@@ -147,8 +212,10 @@ async function init() {
       });
     }
 
-    // Populate settings inputs
     const s = status.settings || {};
+    document.getElementById("set-core-path").value = s.core_path || "";
+    document.getElementById("set-auto-failover").checked = !!s.auto_failover;
+    document.getElementById("set-auto-heal").checked = !!s.auto_heal_enabled;
     document.getElementById("set-noise").checked = !!s.noise_enabled;
     document.getElementById("set-fragment").checked = !!s.fragment_enabled;
     document.getElementById("set-frag-len").value = s.fragment_length || "10-20";
@@ -156,16 +223,32 @@ async function init() {
     document.getElementById("set-cdn-ip").value = s.clean_cdn_ip || "";
     document.getElementById("set-lan-auth").checked = !!s.lan_auth_enabled;
     document.getElementById("set-sub-token-req").checked = !!s.sub_token_required;
+    document.getElementById("chk-chain-warp").checked = !!s.chain_warp_enabled;
 
     updateSubscriptionBanner();
 
-    // Load persisted WARP if available
     const warpRes = await apiJson("/api/warp/current");
-    if (warpRes.data) {
-      renderWarpData(warpRes.data);
-    }
+    if (warpRes.data) renderWarpData(warpRes.data);
+
+    clearInterval(state.pollTimer);
+    state.pollTimer = setInterval(pollTunnelStats, 3000);
   } catch (err) {
     showToast(err.message || "خطا در بارگذاری وضعیت", true);
+  }
+}
+
+async function connectTunnel(target, uri = null) {
+  const chain = document.getElementById("chk-chain-warp").checked;
+  try {
+    showToast("در حال راه‌اندازی هسته Xray...");
+    const res = await apiJson("/api/tunnel/connect", {
+      method: "POST",
+      body: JSON.stringify({ target, uri, chain_warp: chain }),
+    });
+    renderTunnelUI(res.tunnel);
+    showToast("تونل با موفقیت متصل شد!");
+  } catch (err) {
+    showToast(err.message, true);
   }
 }
 
@@ -224,9 +307,7 @@ function renderNodesList() {
   box.textContent = "";
   if (filtered.length === 0) {
     const empty = document.createElement("div");
-    empty.className = "stat-label";
-    empty.style.textAlign = "center";
-    empty.style.padding = "24px";
+    empty.className = "stat-label empty-msg";
     empty.textContent = "سروری با این فیلتر یافت نشد.";
     box.appendChild(empty);
     return;
@@ -258,8 +339,9 @@ function renderNodesList() {
 
     if (item.alive === true && item.latency !== null) {
       const lat = document.createElement("span");
-      lat.className = `badge mono ${item.latency < 250 ? "badge-ok" : "badge-warn"}`;
-      lat.textContent = `${item.latency} ms`;
+      lat.className = `badge mono ${item.latency < 550 ? "badge-ok" : "badge-warn"}`;
+      const methodTag = item.probe_method === "xray-204" ? " (204)" : "";
+      lat.textContent = `${item.latency} ms${methodTag}`;
       left.appendChild(lat);
     } else if (item.alive === false) {
       const dead = document.createElement("span");
@@ -270,6 +352,14 @@ function renderNodesList() {
 
     const actions = document.createElement("div");
     actions.className = "row";
+
+    if (["vless", "vmess", "trojan", "ss", "wireguard"].includes(item.protocol)) {
+      const connBtn = document.createElement("button");
+      connBtn.className = "btn btn-connect btn-sm";
+      connBtn.textContent = "اتصال";
+      connBtn.addEventListener("click", () => connectTunnel("node", item.uri));
+      actions.appendChild(connBtn);
+    }
 
     const copyBtn = document.createElement("button");
     copyBtn.className = "btn btn-secondary btn-sm";
@@ -287,14 +377,15 @@ async function loadNodes(refresh = false, probe = false) {
   const box = document.getElementById("nodes-list");
   const btnRefresh = document.getElementById("btn-refresh-nodes");
   const btnProbe = document.getElementById("btn-probe-nodes");
+  const btn204 = document.getElementById("btn-probe-204");
   btnRefresh.disabled = true;
   btnProbe.disabled = true;
+  btn204.disabled = true;
+
   box.textContent = "";
   const msg = document.createElement("div");
-  msg.className = "stat-label";
-  msg.style.textAlign = "center";
-  msg.style.padding = "24px";
-  msg.textContent = probe ? "⏳ در حال تست پینگ واقعی سرورها روی اینترنت شما..." : "⏳ در حال دریافت سرورها...";
+  msg.className = "stat-label empty-msg";
+  msg.textContent = probe ? "⏳ در حال تست سریع TCP/TLS سرورها..." : "⏳ در حال دریافت سرورها...";
   box.appendChild(msg);
 
   try {
@@ -303,12 +394,39 @@ async function loadNodes(refresh = false, probe = false) {
     document.getElementById("stat-configs").textContent =
       res.alive_count > 0 ? `${res.alive_count} سالم / ${res.total}` : `${res.total} کش‌شده`;
     renderNodesList();
-    if (probe) showToast(`تست پینگ کامل شد: ${res.alive_count} سرور سالم!`);
+    if (probe) showToast(`تست کامل شد: ${res.alive_count} سرور سالم!`);
   } catch (err) {
     showToast(err.message, true);
   } finally {
     btnRefresh.disabled = false;
     btnProbe.disabled = false;
+    btn204.disabled = false;
+  }
+}
+
+async function probeNodes204() {
+  const box = document.getElementById("nodes-list");
+  const btn204 = document.getElementById("btn-probe-204");
+  btn204.disabled = true;
+  box.textContent = "";
+  const msg = document.createElement("div");
+  msg.className = "stat-label empty-msg";
+  msg.textContent = "⏳ در حال اجرای تست واقعی HTTP 204 از داخل هسته Xray روی ۲۰ نود اول...";
+  box.appendChild(msg);
+
+  try {
+    const res = await apiJson("/api/subs/probe204", {
+      method: "POST",
+      body: JSON.stringify({ limit: 20 }),
+    });
+    state.nodes = res.nodes || [];
+    document.getElementById("stat-configs").textContent = `${res.alive_count} سالم / ${res.total}`;
+    renderNodesList();
+    showToast(`تست واقعی 204 انجام شد: ${res.alive_count} سرور واقعاً متصل شدند!`);
+  } catch (err) {
+    showToast(err.message, true);
+  } finally {
+    btn204.disabled = false;
   }
 }
 
@@ -321,9 +439,7 @@ async function runScanner(mode) {
 
   box.textContent = "";
   const wait = document.createElement("div");
-  wait.className = "stat-label";
-  wait.style.textAlign = "center";
-  wait.style.padding = "24px";
+  wait.className = "stat-label empty-msg";
   wait.textContent =
     mode === "warp"
       ? "⏳ در حال ارسال پکت واقعی WireGuard Handshake به رنج‌های WARP..."
@@ -336,10 +452,8 @@ async function runScanner(mode) {
     const items = res.results || [];
     if (items.length === 0) {
       const none = document.createElement("div");
-      none.className = "stat-label";
-      none.style.textAlign = "center";
-      none.style.padding = "24px";
-      none.textContent = "هیچ آی‌پی بدون فیلتری در این رنج پاسخ نداد. دوباره اسکن کنید.";
+      none.className = "stat-label empty-msg";
+      none.textContent = "هیچ آی‌پی بدون فیلتری پاسخ نداد. دوباره اسکن کنید.";
       box.appendChild(none);
       return;
     }
@@ -352,8 +466,7 @@ async function runScanner(mode) {
       left.className = "list-item-main";
 
       const ep = document.createElement("span");
-      ep.className = "mono";
-      ep.style.color = "var(--emerald)";
+      ep.className = "mono val-emerald";
       ep.style.fontWeight = "700";
       ep.textContent = item.endpoint;
 
@@ -414,6 +527,18 @@ async function runScanner(mode) {
   } finally {
     btnWarp.disabled = false;
     btnCdn.disabled = false;
+  }
+}
+
+async function loadEmergency() {
+  try {
+    const res = await apiJson("/api/emergency/configs");
+    document.getElementById("em-dnstt-out").textContent = `${res.dnstt.command}\n\n# Local SOCKS: ${res.dnstt.local_socks}\n# ${res.dnstt.notes}`;
+    document.getElementById("em-usque-out").textContent = `${res.usque.register_cmd}\n${res.usque.connect_cmd}\n\n# Local SOCKS: ${res.usque.local_socks}`;
+    state.chainJson = res.chain.config_json || "";
+    document.getElementById("em-chain-out").textContent = res.chain.ready ? res.chain.config_json : res.chain.error;
+  } catch (err) {
+    showToast(err.message, true);
   }
 }
 
@@ -500,13 +625,10 @@ async function loadToolkit() {
     const res = await apiJson("/api/toolkit");
     (res.items || []).forEach((item) => {
       const card = document.createElement("div");
-      card.className = "list-item";
-      card.style.flexDirection = "column";
-      card.style.alignItems = "stretch";
+      card.className = "list-item col-stack";
 
       const header = document.createElement("div");
-      header.className = "row";
-      header.style.justifyContent = "space-between";
+      header.className = "row space-between";
       const title = document.createElement("strong");
       title.textContent = item.title;
       const badge = document.createElement("span");
@@ -520,8 +642,7 @@ async function loadToolkit() {
       desc.textContent = item.desc;
 
       const actions = document.createElement("div");
-      actions.className = "row";
-      actions.style.marginTop = "6px";
+      actions.className = "row mt-2";
 
       const viewBtn = document.createElement("button");
       viewBtn.className = "btn btn-secondary btn-sm";
@@ -572,21 +693,84 @@ document.addEventListener("DOMContentLoaded", () => {
     showLockScreen(true);
   });
 
+  // Tunnel controls
+  document.getElementById("btn-connect-best").addEventListener("click", () => connectTunnel("best"));
+  document.getElementById("btn-connect-warp").addEventListener("click", () => connectTunnel("warp"));
+  document.getElementById("btn-disconnect").addEventListener("click", async () => {
+    const res = await apiJson("/api/tunnel/disconnect", { method: "POST" });
+    renderTunnelUI(res.tunnel);
+    showToast("تونل قطع شد");
+  });
+
+  document.getElementById("chk-sys-proxy").addEventListener("change", async (e) => {
+    try {
+      await apiJson("/api/tunnel/system-proxy", {
+        method: "POST",
+        body: JSON.stringify({ enabled: e.target.checked }),
+      });
+      showToast(e.target.checked ? "پروکسی سیستم ویندوز فعال شد" : "پروکسی سیستم ویندوز خاموش شد");
+    } catch (err) {
+      e.target.checked = !e.target.checked;
+      showToast(err.message, true);
+    }
+  });
+
+  document.getElementById("chk-chain-warp").addEventListener("change", async (e) => {
+    await apiJson("/api/settings", { method: "POST", body: JSON.stringify({ chain_warp_enabled: e.target.checked }) });
+    showToast(e.target.checked ? "حالت زنجیره WARP فعال شد" : "حالت زنجیره خاموش شد");
+  });
+
+  document.getElementById("btn-test-204").addEventListener("click", async () => {
+    const res = await apiJson("/api/tunnel/test204");
+    if (res.success) showToast(`پاسخ 204 از داخل تونل: ${res.latency_ms} ms`);
+    else showToast(res.error || "تست 204 ناموفق", true);
+  });
+
+  // WARP controls
   document.getElementById("btn-gen-warp").addEventListener("click", generateWarp);
   document.getElementById("btn-apply-ep").addEventListener("click", applyWarpEndpoint);
   document.getElementById("btn-copy-warp").addEventListener("click", () =>
     copyText(document.getElementById("warp-uri-input").value, "لینک WARP کپی شد!")
   );
 
+  // Nodes & probing
   document.getElementById("btn-refresh-nodes").addEventListener("click", () => loadNodes(true, false));
   document.getElementById("btn-probe-nodes").addEventListener("click", () => loadNodes(false, true));
+  document.getElementById("btn-probe-204").addEventListener("click", probeNodes204);
   document.getElementById("node-search").addEventListener("input", renderNodesList);
   document.getElementById("node-proto-filter").addEventListener("change", renderNodesList);
   document.getElementById("node-alive-only").addEventListener("change", renderNodesList);
 
+  // Scanner
   document.getElementById("btn-scan-warp").addEventListener("click", () => runScanner("warp"));
   document.getElementById("btn-scan-cdn").addEventListener("click", () => runScanner("cdn"));
 
+  // Emergency
+  document.getElementById("btn-load-emergency").addEventListener("click", loadEmergency);
+  document.getElementById("btn-build-dnstt").addEventListener("click", async () => {
+    const res = await apiJson("/api/emergency/build", {
+      method: "POST",
+      body: JSON.stringify({
+        kind: "dnstt",
+        domain: document.getElementById("em-dnstt-domain").value,
+        pubkey: document.getElementById("em-dnstt-pub").value,
+        resolver: document.getElementById("em-dnstt-res").value,
+      }),
+    });
+    document.getElementById("em-dnstt-out").textContent = `${res.result.command}\n# SOCKS: ${res.result.local_socks}`;
+  });
+  document.getElementById("btn-build-usque").addEventListener("click", async () => {
+    const res = await apiJson("/api/emergency/build", {
+      method: "POST",
+      body: JSON.stringify({ kind: "usque", endpoint: document.getElementById("em-usque-ep").value }),
+    });
+    document.getElementById("em-usque-out").textContent = `${res.result.register_cmd}\n${res.result.connect_cmd}`;
+  });
+  document.getElementById("btn-copy-chain").addEventListener("click", () =>
+    copyText(state.chainJson, "کانفیگ زنجیره JSON کپی شد!")
+  );
+
+  // Custom subs & nodes
   document.getElementById("btn-add-sub").addEventListener("click", async () => {
     const name = document.getElementById("new-sub-name").value.trim();
     const url = document.getElementById("new-sub-url").value.trim();
@@ -624,6 +808,9 @@ document.addEventListener("DOMContentLoaded", () => {
       await apiJson("/api/settings", {
         method: "POST",
         body: JSON.stringify({
+          core_path: document.getElementById("set-core-path").value,
+          auto_failover: document.getElementById("set-auto-failover").checked,
+          auto_heal_enabled: document.getElementById("set-auto-heal").checked,
           noise_enabled: document.getElementById("set-noise").checked,
           fragment_enabled: document.getElementById("set-fragment").checked,
           fragment_length: document.getElementById("set-frag-len").value,
@@ -632,7 +819,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }),
       });
       await init();
-      showToast("تنظیمات ضد‌فیلتر ذخیره شد!");
+      showToast("تنظیمات هسته و شبکه ذخیره شد!");
     } catch (err) {
       showToast(err.message, true);
     }

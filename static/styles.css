@@ -495,6 +495,45 @@ input:focus, select:focus, textarea:focus {
 .val-sky { color: var(--sky); }
 .val-violet { color: #a78bfa; font-size: 1.08rem; }
 
+/* Live Tunnel Panel & Log Console */
+.tunnel-hero {
+  border-color: var(--border-strong);
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.08), rgba(15, 23, 42, 0.92));
+}
+.tunnel-hero.active {
+  border-color: rgba(52, 211, 153, 0.55);
+  box-shadow: 0 0 28px rgba(16, 185, 129, 0.14);
+}
+.btn-connect {
+  background: linear-gradient(135deg, #059669, #10b981);
+  color: #fff;
+  box-shadow: 0 4px 16px rgba(16, 185, 129, 0.32);
+}
+.btn-connect:hover:not(:disabled) {
+  background: linear-gradient(135deg, #047857, #059669);
+}
+.log-console {
+  background: #02050b;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-size: 0.74rem;
+  height: 170px;
+  overflow-y: auto;
+  direction: ltr;
+  text-align: left;
+  white-space: pre-wrap;
+  color: #94a3b8;
+  margin-top: 12px;
+}
+.speed-pill {
+  padding: 5px 12px;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid var(--border);
+  font-size: 0.78rem;
+}
+
 @media (max-width: 640px) {
   .panel { padding: 14px; }
   .qr-frame { width: 124px; height: 124px; }

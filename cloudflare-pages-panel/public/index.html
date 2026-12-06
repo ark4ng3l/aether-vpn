@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aether VPN Serverless Panel</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <main class="container">
+    <header class="card header">
+      <div>
+        <h1>⚡ Aether VPN Serverless (Cloudflare Pages + KV)</h1>
+        <p class="muted">نسخه تمام‌ابری ۲۴ ساعته با الهام از BPB-Worker-Panel — بدون نیاز به روشن ماندن کامپیوتر</p>
+      </div>
+      <span id="kv-badge" class="badge">بررسی KV...</span>
+    </header>
+
+    <section id="auth-box" class="card hidden">
+      <h2>🔐 ورود به پنل سرورلس</h2>
+      <p class="muted">رمز عبور `ADMIN_PASS` تنظیم‌شده در Cloudflare Pages را وارد کنید.</p>
+      <div class="row">
+        <input type="password" id="admin-pass" placeholder="رمز عبور مدیر">
+        <button id="btn-login" class="btn-primary">ورود</button>
+      </div>
+    </section>
+
+    <section id="panel-box" class="hidden">
+      <div class="card">
+        <h2>📱 لینک‌های اشتراک (Subscription & DoH)</h2>
+        <div class="grid">
+          <div>
+            <label>فرمت سابسکریپشن:</label>
+            <select id="fmt-select">
+              <option value="auto">خودکار (Auto User-Agent)</option>
+              <option value="base64">Base64 (v2rayNG / Happ / Aether)</option>
+              <option value="clash">Clash / Mihomo YAML</option>
+              <option value="singbox">Sing-box / Hiddify JSON</option>
+              <option value="xray">Xray TLS Fragment JSON</option>
+            </select>
+          </div>
+          <div>
+            <label>آدرس سرور DoH اختصاصی شما:</label>
+            <input type="text" id="doh-url" class="mono" readonly>
+          </div>
+        </div>
+        <div class="row mt">
+          <input type="text" id="sub-url" class="mono" readonly>
+          <button id="btn-copy-sub" class="btn-primary">کپی ساب</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>⚙️ تنظیمات هسته VLESS، آی‌پی‌های تمیز و Fragment (ذخیره در KV)</h2>
+        <div class="grid">
+          <div>
+            <label>UUID کاربر:</label>
+            <input type="text" id="cfg-uuid" class="mono">
+          </div>
+          <div>
+            <label>Proxy IP (Fallback):</label>
+            <input type="text" id="cfg-proxyip" class="mono">
+          </div>
+          <div>
+            <label>مسیر WebSocket:</label>
+            <input type="text" id="cfg-wspath" class="mono">
+          </div>
+          <div>
+            <label>توکن سابسکریپشن (اختیاری):</label>
+            <input type="text" id="cfg-token" class="mono" placeholder="خالی = بدون نیاز به توکن">
+          </div>
+          <div>
+            <label>آی‌پی‌های تمیز کلودفلر (با کاما جدا کنید):</label>
+            <input type="text" id="cfg-cleanips" class="mono">
+          </div>
+          <div>
+            <label>Upstream DoH:</label>
+            <input type="text" id="cfg-doh" class="mono">
+          </div>
+        </div>
+        <div class="row mt">
+          <label><input type="checkbox" id="cfg-frag"> فعال‌سازی TLS Fragment</label>
+          <input type="text" id="cfg-frag-len" class="mono sm" placeholder="10-20">
+          <input type="text" id="cfg-frag-int" class="mono sm" placeholder="10-20">
+          <button id="btn-save" class="btn-primary">ذخیره در KV</button>
+        </div>
+      </div>
+    </section>
+
+    <div id="msg" class="toast hidden"></div>
+  </main>
+  <script src="/app.js"></script>
+</body>
+</html>

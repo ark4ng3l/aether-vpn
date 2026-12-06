@@ -13,7 +13,7 @@ import yaml
 def detect_client_format(user_agent: str = "", requested_format: str = "auto") -> str:
     """Resolve output format from explicit query parameter or client User-Agent header."""
     fmt = (requested_format or "auto").strip().lower()
-    if fmt in ("base64", "raw", "clash", "singbox", "xray"):
+    if fmt in ("base64", "raw", "clash", "singbox", "xray", "xray-chain"):
         return fmt
 
     ua = (user_agent or "").lower()
@@ -432,6 +432,16 @@ def render_subscription(
 
     if fmt == "singbox":
         return {"content": render_singbox_json(warp, alive_first), "media_type": "application/json; charset=utf-8"}
+
+    if fmt == "xray-chain":
+        from aether_core.emergency import build_chain_profile
+
+        relay = next(
+            (n for n in alive_first if n.get("protocol") in ("vless", "trojan", "vmess")),
+            None,
+        )
+        chain = build_chain_profile(warp, relay, settings)
+        return {"content": chain.get("config_json") or json.dumps(chain, ensure_ascii=False), "media_type": "application/json; charset=utf-8"}
 
     if fmt == "xray":
         tls_node = next((n for n in alive_first if n.get("protocol") == "vless" and n.get("security") == "tls"), None)

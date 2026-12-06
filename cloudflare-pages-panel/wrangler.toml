@@ -1,0 +1,10 @@
+name = "aether-vpn-panel"
+compatibility_date = "2026-12-06"
+pages_build_output_dir = "public"
+
+# Optional: Bind a KV namespace named AETHER_KV in the Cloudflare Pages Dashboard
+# (Settings -> Functions -> KV namespace bindings -> Variable name: AETHER_KV)
+# Or uncomment below with your real KV namespace ID when deploying via Wrangler:
+# [[kv_namespaces]]
+# binding = "AETHER_KV"
+# id = "YOUR_KV_NAMESPACE_ID"

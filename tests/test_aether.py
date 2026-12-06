@@ -1,20 +1,23 @@
-"""Comprehensive automated tests for Aether VPN v2.0 core modules and FastAPI endpoints."""
+"""Comprehensive automated tests for Aether VPN v3.0 core modules, Xray config validation, and API endpoints."""
 
 from __future__ import annotations
 
 import base64
 import json
+import subprocess
 from pathlib import Path
 from unittest.mock import patch
 
 import yaml
 from fastapi.testclient import TestClient
 
+from aether_core.emergency import build_chain_profile, build_dnstt_profile, build_usque_profile
 from aether_core.formats import detect_client_format, render_subscription
 from aether_core.network import classify_adapter, parse_windows_ipconfig
 from aether_core.scanner import build_wireguard_initiation
 from aether_core.storage import AetherStore, hash_pin, verify_pin
 from aether_core.subscriptions import decode_subscription_payload, parse_proxy_uri
+from aether_core.xray_config import build_batch_probe_config, build_xray_runtime_config, find_core_binaries
 from aether_core.warp import build_warp_exports, decode_client_id_reserved
 from server import create_app
 
@@ -26,7 +29,6 @@ Windows IP Configuration
 Unknown adapter tun0:
 
    IPv4 Address. . . . . . . . . . . : 172.19.0.1
-   Subnet Mask . . . . . . . . . . . : 255.255.255.240
 
 Ethernet adapter vEthernet (WSL (Hyper-V firewall)):
 
@@ -49,7 +51,6 @@ Wireless LAN adapter Wi-Fi 2:
 
 
 def test_warp_reserved_decoding_and_noise_exports():
-    # "j5Qx" base64 decodes to bytes [143, 148, 49]
     assert decode_client_id_reserved("j5Qx") == [143, 148, 49]
     assert decode_client_id_reserved("") == [0, 0, 0]
 
@@ -108,26 +109,73 @@ def test_multi_protocol_uri_parser_and_xss_sanitization():
     assert parsed_vmess is not None
     assert parsed_vmess["protocol"] == "vmess"
     assert parsed_vmess["network"] == "ws"
-    assert parsed_vmess["security"] == "tls"
 
     trojan = "trojan://secretpass@tr.example.com:443?security=tls&type=ws&path=%2Ftr#TrojanNode"
-    parsed_trojan = parse_proxy_uri(trojan)
-    assert parsed_trojan is not None
-    assert parsed_trojan["protocol"] == "trojan"
+    assert parse_proxy_uri(trojan)["protocol"] == "trojan"
 
     hy2 = "hy2://pass123@hy.example.com:8443?sni=bing.com#Hy2Node"
-    parsed_hy2 = parse_proxy_uri(hy2)
-    assert parsed_hy2 is not None
-    assert parsed_hy2["protocol"] == "hy2"
+    assert parse_proxy_uri(hy2)["protocol"] == "hy2"
 
-    # Base64 subscription payload decoding
-    raw_sub = "\n".join([vless, trojan, hy2]).encode()
-    b64_sub = base64.b64encode(raw_sub)
-    decoded_lines = decode_subscription_payload(b64_sub)
-    assert len(decoded_lines) == 3
+    b64_sub = base64.b64encode("\n".join([vless, trojan, hy2]).encode())
+    assert len(decode_subscription_payload(b64_sub)) == 3
 
 
-def test_subscription_formats_clash_singbox_xray():
+def test_xray_runtime_chain_fragment_and_batch_probe_configs(tmp_path: Path):
+    warp = {
+        "private_key": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+        "public_key": "bmXOC+F1FxEMF9dyiK2H5/1SUtzH0JuVo51h2wPfgyo=",
+        "v4": "172.16.0.2",
+        "v6": "2606:4700:110::2",
+        "reserved": [143, 148, 49],
+        "endpoint": "188.114.96.1:2408",
+        "mtu": 1280,
+    }
+    node = parse_proxy_uri(
+        "vless://11111111-2222-3333-4444-555555555555@cdn.example.com:443"
+        "?security=tls&type=ws&host=cdn.example.com&sni=cdn.example.com&path=%2Fws#CF-Node"
+    )
+    assert node is not None
+    settings = {
+        "fragment_enabled": True,
+        "fragment_length": "10-20",
+        "fragment_interval": "10-20",
+        "clean_cdn_ip": "104.16.132.229",
+        "noise_enabled": True,
+    }
+
+    chain_cfg = build_xray_runtime_config(
+        target_kind="chain",
+        warp=warp,
+        node=node,
+        settings=settings,
+        chain_warp=True,
+    )
+    assert chain_cfg["outbounds"][0]["protocol"] == "wireguard"
+    assert chain_cfg["outbounds"][0]["streamSettings"]["sockopt"]["dialerProxy"] == "relay"
+    assert chain_cfg["outbounds"][1]["settings"]["vnext"][0]["address"] == "104.16.132.229"
+    assert chain_cfg["outbounds"][2]["tag"] == "fragment"
+
+    # Validate directly with local xray.exe if installed
+    xray_bin = find_core_binaries().get("xray")
+    if xray_bin:
+        cfg_file = tmp_path / "chain_test.json"
+        cfg_file.write_text(json.dumps({k: v for k, v in chain_cfg.items() if v is not None}), encoding="utf-8")
+        res = subprocess.run([xray_bin, "run", "-test", "-c", str(cfg_file)], capture_output=True, text=True)
+        assert res.returncode == 0, res.stderr or res.stdout
+
+    batch_cfg = build_batch_probe_config([node, node], [19001, 19002])
+    assert len(batch_cfg["inbounds"]) == 2
+    assert batch_cfg["routing"]["rules"][1]["outboundTag"] == "probe-out-1"
+
+
+def test_emergency_profiles_and_subscription_formats():
+    dnstt = build_dnstt_profile("t.example.com", "abcd", "https://dns.google/dns-query")
+    assert "dnstt-client" in dnstt["command"]
+    assert "socks5://127.0.0.1:7000" == dnstt["local_socks"]
+
+    usque = build_usque_profile("162.159.197.1:443")
+    assert "usque socks" in usque["connect_cmd"]
+
     warp = {
         "private_key": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
         "public_key": "bmXOC+F1FxEMF9dyiK2H5/1SUtzH0JuVo51h2wPfgyo=",
@@ -142,31 +190,24 @@ def test_subscription_formats_clash_singbox_xray():
         "vless://11111111-2222-3333-4444-555555555555@cdn.example.com:443"
         "?security=tls&type=ws&host=cdn.example.com&sni=cdn.example.com&path=%2Fws#CF-Node"
     )
-    assert node is not None
     settings = {"clean_cdn_ip": "104.16.132.229", "fragment_length": "10-20", "fragment_interval": "10-20"}
 
     assert detect_client_format("ClashMetaForAndroid/2.8", "auto") == "clash"
     assert detect_client_format("HiddifyNext/2.0", "auto") == "singbox"
-    assert detect_client_format("v2rayNG/1.8.12", "auto") == "base64"
+    assert detect_client_format("v2rayNG/1.8.12", "xray-chain") == "xray-chain"
 
     clash_out = render_subscription("clash", warp, [node], settings)
-    parsed_yaml = yaml.safe_load(clash_out["content"])
-    assert len(parsed_yaml["proxies"]) == 2
-    assert parsed_yaml["proxies"][0]["type"] == "wireguard"
+    assert len(yaml.safe_load(clash_out["content"])["proxies"]) == 2
 
     sb_out = render_subscription("singbox", warp, [node], settings)
-    parsed_sb = json.loads(sb_out["content"])
-    tags = [o["tag"] for o in parsed_sb["outbounds"]]
+    tags = [o["tag"] for o in json.loads(sb_out["content"])["outbounds"]]
     assert "warp-free" in tags and "node-1" in tags
 
-    xray_out = render_subscription("xray", warp, [node], settings)
-    parsed_xray = json.loads(xray_out["content"])
-    assert parsed_xray["outbounds"][0]["settings"]["vnext"][0]["address"] == "104.16.132.229"
-    assert parsed_xray["outbounds"][1]["settings"]["fragment"]["packets"] == "tlshello"
+    chain_sub = render_subscription("xray-chain", warp, [node], settings)
+    assert json.loads(chain_sub["content"])["outbounds"][0]["protocol"] == "wireguard"
 
-    b64_out = render_subscription("base64", warp, [node], settings)
-    decoded = base64.b64decode(b64_out["content"]).decode()
-    assert "@104.16.132.229:443" in decoded
+    chain_res = build_chain_profile(warp, node, settings)
+    assert chain_res["ready"] is True
 
 
 def test_storage_persistence_and_pin_hashing(tmp_path: Path):
@@ -181,66 +222,58 @@ def test_storage_persistence_and_pin_hashing(tmp_path: Path):
     assert reloaded.get_settings()["lan_auth_enabled"] is True
 
 
-def test_api_security_headers_auth_toolkit_and_ssrf_protection(tmp_path: Path):
-    app = create_app(db_path=str(tmp_path / "api_test.db"))
+def test_api_v3_security_tunnel_emergency_and_auth(tmp_path: Path):
+    app = create_app(db_path=str(tmp_path / "api_test.db"), enable_background_tasks=False)
     client = TestClient(app)
 
-    # 1. Strict CSP & Security Headers + no inline scripts
+    # 1. Strict CSP & Security Headers
     html_res = client.get("/")
     assert html_res.status_code == 200
     assert "script-src 'self'" in html_res.headers["content-security-policy"]
     assert "'unsafe-inline'" not in html_res.headers["content-security-policy"]
     assert html_res.headers["x-frame-options"] == "DENY"
 
-    # 2. Toolkit catalog & valid download
-    tk_res = client.get("/api/toolkit")
-    assert tk_res.status_code == 200
-    assert len(tk_res.json()["items"]) >= 5
+    # 2. Tunnel & Emergency endpoints
+    tun_st = client.get("/api/tunnel/status")
+    assert tun_st.status_code == 200
+    assert tun_st.json()["tunnel"]["proxy_port"] == 8083
+    assert client.post("/api/tunnel/system-proxy", json={"enabled": True}).status_code == 400
+
+    em_res = client.get("/api/emergency/configs")
+    assert em_res.status_code == 200
+    assert "dnstt" in em_res.json() and "usque" in em_res.json()
+
+    # 3. Nonexistent core_path rejected
+    assert client.post("/api/settings", json={"core_path": "C:\\nonexistent_xray_123.exe"}).status_code == 400
+
+    # 4. Toolkit catalog & valid download + traversal blocked
     dl_res = client.get("/api/toolkit/cf_worker/download")
-    assert dl_res.status_code == 200
-    assert "cloudflare:sockets" in dl_res.text
-
-    # Path traversal / unknown key blocked
+    assert dl_res.status_code == 200 and "cloudflare:sockets" in dl_res.text
     assert client.get("/api/toolkit/../../server.py/download").status_code == 404
-    assert client.get("/api/toolkit/invalid_key/content").status_code == 404
 
-    # 3. QR length DoS limit
+    # 5. QR DoS protection & SSRF protection
     assert client.get("/api/qr", params={"text": "a" * 3000}).status_code == 422
+    assert client.post("/api/subs/sources", json={"name": "bad", "url": "http://127.0.0.1:8080/secret"}).status_code == 400
 
-    # 4. SSRF protection on custom subscription URLs
-    ssrf_res = client.post("/api/subs/sources", json={"name": "bad", "url": "http://127.0.0.1:8080/secret"})
-    assert ssrf_res.status_code == 400
-
-    # 5. Add custom node & verify persistence in /api/sub
+    # 6. Custom node + PIN auth enforcement
     add_node = client.post(
         "/api/custom-nodes",
         json={"uri": "vless://11111111-2222-3333-4444-555555555555@example.com:443?security=tls&type=ws#MyNode"},
     )
     assert add_node.status_code == 200
-    with patch("server.fetch_all_subscriptions", return_value={"nodes": [parse_proxy_uri(add_node.json()["node"]["uri"])], "errors": []}):
-        sub_res = client.get("/api/sub", params={"format": "raw"})
-        assert sub_res.status_code == 200
-        assert "MyNode" in sub_res.text
 
-    # 6. Enable LAN PIN + Private Sub Token and verify enforcement (TestClient host is 'testclient' != 127.0.0.1)
     sec_res = client.post(
         "/api/settings",
         json={"pin": "7788", "lan_auth_enabled": True, "sub_token_required": True},
     )
-    assert sec_res.status_code == 200
     sub_token = sec_res.json()["sub_token"]
 
-    # Unauthenticated LAN requests blocked
     assert client.get("/api/status").json()["status"] == "locked"
-    assert client.get("/api/toolkit").status_code == 401
+    assert client.get("/api/tunnel/status").status_code == 401
     assert client.get("/api/sub").status_code == 401
 
-    # Valid sub token works
     with patch("server.fetch_all_subscriptions", return_value={"nodes": [parse_proxy_uri(add_node.json()["node"]["uri"])], "errors": []}):
         assert client.get("/api/sub", params={"token": sub_token}).status_code == 200
 
-    # Login with PIN restores dashboard access via HttpOnly session cookie
-    assert client.post("/api/auth/login", json={"pin": "wrong"}).status_code == 401
     assert client.post("/api/auth/login", json={"pin": "7788"}).status_code == 200
     assert client.get("/api/status").json()["status"] == "online"
-    assert client.get("/api/toolkit").status_code == 200

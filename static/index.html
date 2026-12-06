@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Aether VPN Hub & Manager v2.0</title>
+  <title>Aether VPN Hub & Core v3.0</title>
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
@@ -15,9 +15,9 @@
         <div>
           <h1 class="brand-title">
             Aether VPN Manager
-            <span id="status-badge" class="badge badge-ok">آنلاین v2.0</span>
+            <span id="status-badge" class="badge badge-ok">آنلاین v3.0</span>
           </h1>
-          <p class="brand-sub">تلفیق Xray + WARP Noise + Hiddify + 3X-UI + BPB Serverless</p>
+          <p class="brand-sub">هسته متصل Xray + زنجیره WARP + اسکنر واقعی + سرورلس BPB + اندروید</p>
         </div>
       </div>
 
@@ -28,7 +28,7 @@
     </div>
   </header>
 
-  <!-- Lock Screen (Shown when LAN PIN auth is enabled) -->
+  <!-- Lock Screen -->
   <section id="lock-screen" class="container hidden">
     <div class="glass lock-screen">
       <div class="brand-logo mx-auto-logo">🔐</div>
@@ -43,6 +43,43 @@
 
   <!-- Main Dashboard -->
   <main id="main-app" class="container">
+
+    <!-- LIVE TUNNEL CONTROL BAR -->
+    <section id="tunnel-hero" class="glass panel tunnel-hero">
+      <div class="panel-header mb-2">
+        <div>
+          <div class="row">
+            <h2 class="panel-title">🚀 کنترل زنده تونل داخلی (Local Xray Core)</h2>
+            <span id="tunnel-state-badge" class="badge badge-err">خاموش</span>
+          </div>
+          <p id="tunnel-active-label" class="panel-desc">پورت پروکسی محلی: 127.0.0.1:8083 (Mixed SOCKS5 + HTTP) | آماده اتصال</p>
+        </div>
+        <div class="row">
+          <button id="btn-connect-best" class="btn btn-connect">⚡ اتصال به بهترین سرور</button>
+          <button id="btn-connect-warp" class="btn btn-sky">🛡️ اتصال با WARP</button>
+          <button id="btn-disconnect" class="btn btn-danger hidden">⏹️ قطع اتصال</button>
+        </div>
+      </div>
+
+      <div class="row space-between">
+        <div class="row">
+          <span class="speed-pill mono" id="stat-speed-down">↓ 0 KB/s</span>
+          <span class="speed-pill mono" id="stat-speed-up">↑ 0 KB/s</span>
+          <span class="speed-pill mono" id="stat-traffic-total">کل مصرف: 0 MB</span>
+          <button id="btn-test-204" class="btn btn-secondary btn-sm">⏱️ تست پینگ واقعی 204</button>
+        </div>
+        <div class="row">
+          <label class="check-label">
+            <input type="checkbox" id="chk-chain-warp"> زنجیره WARP روی سرور (Chain)
+          </label>
+          <label class="check-label">
+            <input type="checkbox" id="chk-sys-proxy"> پروکسی سیستم ویندوز (System Proxy)
+          </label>
+        </div>
+      </div>
+
+      <pre id="tunnel-logs" class="log-console">[Aether v3.0] Core ready. Select a server or click Connect.</pre>
+    </section>
 
     <!-- Stats Cards -->
     <div class="stats-grid">
@@ -74,8 +111,9 @@
     <!-- Navigation Tabs -->
     <nav class="tabs" role="tablist">
       <button class="tab-btn active" data-tab="warp">⚡ WARP و ضد‌فیلتر</button>
-      <button class="tab-btn" data-tab="nodes">🎁 سرورهای لایو + تستر پینگ</button>
+      <button class="tab-btn" data-tab="nodes">🎁 سرورهای لایو + تستر ۲۰۴</button>
       <button class="tab-btn" data-tab="scanner">🔍 اسکنر واقعی Clean IP</button>
+      <button class="tab-btn" data-tab="emergency">🆘 اضطراری و Chain</button>
       <button class="tab-btn" data-tab="custom">➕ منابع و نودهای شخصی</button>
       <button class="tab-btn" data-tab="toolkit">🛠️ اسکریپت‌های سرورلس</button>
       <button class="tab-btn" data-tab="settings">⚙️ تنظیمات و امنیت</button>
@@ -86,7 +124,7 @@
       <div class="panel-header">
         <div>
           <h2 class="panel-title">تولید و مدیریت اکانت Cloudflare WARP</h2>
-          <p class="panel-desc">ساخت کلید اختصاصی Curve25519، استخراج واقعی بایت‌های Reserved، تزریق Noise و ذخیره دائمی در دیتابیس.</p>
+          <p class="panel-desc">ساخت کلید Curve25519، استخراج واقعی بایت‌های Reserved، تزریق Noise و ذخیره دائمی در دیتابیس.</p>
         </div>
         <div class="row">
           <button id="btn-gen-warp" class="btn btn-sky">✨ ساخت اکانت جدید WARP</button>
@@ -100,7 +138,7 @@
           <span>پس از ساخت اکانت، QR نمایش داده می‌شود</span>
         </div>
         <div class="flex-1 min-w-240">
-          <label class="stat-label">لینک مستقیم WireGuard (مناسب v2rayN / Happ / Hiddify):</label>
+          <label class="stat-label">لینک مستقیم WireGuard (مناسب v2rayN / Happ / Hiddify / Aether Android):</label>
           <div class="row-nowrap my-2">
             <input type="text" id="warp-uri-input" class="mono" readonly value="هنوز ساخته نشده است...">
             <button id="btn-copy-warp" class="btn btn-secondary btn-sm">کپی</button>
@@ -123,12 +161,13 @@
     <section id="tab-nodes" class="glass panel tab-section hidden">
       <div class="panel-header">
         <div>
-          <h2 class="panel-title">مخزن سرورهای رایگان و تستر پینگ واقعی</h2>
-          <p class="panel-desc">تجمیع خودکار VLESS Reality / VMess / Trojan / Hysteria2 + بررسی دسترسی واقعی از اینترنت فعلی شما.</p>
+          <h2 class="panel-title">مخزن سرورهای رایگان و تستر واقعی هسته Xray</h2>
+          <p class="panel-desc">پشتیبانی از VLESS Reality / VMess / Trojan / Hysteria2 + تست واقعی HTTP 204 از داخل هسته Xray و اتصال تک‌کلیک.</p>
         </div>
         <div class="row">
           <button id="btn-refresh-nodes" class="btn btn-secondary btn-sm">🔄 دریافت مجدد</button>
-          <button id="btn-probe-nodes" class="btn btn-primary btn-sm">⚡ تست پینگ واقعی سرورها</button>
+          <button id="btn-probe-nodes" class="btn btn-secondary btn-sm">⚡ تست سریع TCP/TLS</button>
+          <button id="btn-probe-204" class="btn btn-primary btn-sm">🎯 تست واقعی ۲۰۴ با Xray</button>
         </div>
       </div>
 
@@ -157,7 +196,7 @@
       <div class="panel-header">
         <div>
           <h2 class="panel-title">اسکنر واقعی WARP Handshake و CDN TLS</h2>
-          <p class="panel-desc">تست واقعی پاسخ رمزنگاری WireGuard (Noise_IKpsk2) برای WARP و تست TLS + /cdn-cgi/trace برای دامنه‌های کلودفلر.</p>
+          <p class="panel-desc">تست واقعی پاسخ رمزنگاری WireGuard (Noise_IKpsk2) برای WARP و تست TLS + /cdn-cgi/trace برای کلودفلر.</p>
         </div>
         <div class="row">
           <button id="btn-scan-warp" class="btn btn-sky btn-sm">🛡️ اسکن اندپوینت WARP (UDP)</button>
@@ -170,7 +209,44 @@
       </div>
     </section>
 
-    <!-- TAB 4: CUSTOM SUBS & NODES -->
+    <!-- TAB 4: EMERGENCY & PROXY CHAINING -->
+    <section id="tab-emergency" class="glass panel tab-section hidden">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title">پروتکل‌های اضطراری (DNSTT / MASQUE) و زنجیره WARP</h2>
+          <p class="panel-desc">ابزارهای نجات در قطعی شدید اینترنت + ساخت خروجی زنجیره ۲ لایه (WARP سوار بر VLESS، مشابه BPB).</p>
+        </div>
+        <button id="btn-load-emergency" class="btn btn-primary btn-sm">🔄 تولید کانفیگ‌های اضطراری و زنجیره</button>
+      </div>
+
+      <div class="grid-2 mb-4">
+        <div class="list-item col-stack">
+          <strong>🛰️ تونل DNS اضطراری (DNSTT / SlowDNS)</strong>
+          <input type="text" id="em-dnstt-domain" class="mono" value="tns.example.com" placeholder="دامنه NS تونل">
+          <input type="text" id="em-dnstt-pub" class="mono" placeholder="Public Key سرور DNSTT">
+          <input type="text" id="em-dnstt-res" class="mono" value="https://dns.google/dns-query" placeholder="DoH یا IP ريزالور">
+          <button id="btn-build-dnstt" class="btn btn-secondary btn-sm">ساخت دستور DNSTT</button>
+          <pre id="em-dnstt-out" class="code-viewer"></pre>
+        </div>
+
+        <div class="list-item col-stack">
+          <strong>🚀 کلودفلر MASQUE HTTP/3 (Usque)</strong>
+          <input type="text" id="em-usque-ep" class="mono" value="162.159.197.1:443" placeholder="اندپوینت 443 کلودفلر">
+          <button id="btn-build-usque" class="btn btn-secondary btn-sm">ساخت دستور Usque MASQUE</button>
+          <pre id="em-usque-out" class="code-viewer"></pre>
+        </div>
+      </div>
+
+      <div class="list-item col-stack">
+        <div class="row space-between">
+          <strong>🔗 خروجی زنجیره ۲ لایه (WARP-over-VLESS Chain Proxy JSON)</strong>
+          <button id="btn-copy-chain" class="btn btn-secondary btn-sm">📋 کپی JSON زنجیره</button>
+        </div>
+        <pre id="em-chain-out" class="code-viewer"></pre>
+      </div>
+    </section>
+
+    <!-- TAB 5: CUSTOM SUBS & NODES -->
     <section id="tab-custom" class="glass panel tab-section hidden">
       <div class="grid-2">
         <div>
@@ -194,12 +270,12 @@
       </div>
     </section>
 
-    <!-- TAB 5: TOOLKIT & SERVERLESS SCRIPTS -->
+    <!-- TAB 6: TOOLKIT & SERVERLESS SCRIPTS -->
     <section id="tab-toolkit" class="glass panel tab-section hidden">
       <div class="panel-header">
         <div>
           <h2 class="panel-title">اسکریپت‌های سرورلس و استقرار ابری رایگان</h2>
-          <p class="panel-desc">تمامی اسکریپت‌های Cloudflare Workers/Pages (مدل BPB)، Serv00، HuggingFace Docker و Google Apps Script.</p>
+          <p class="panel-desc">نسخه کامل Cloudflare Pages + KV در پوشه `cloudflare-pages-panel/` + اپ اندروید در `android-app/` + اسکریپت‌های آماده.</p>
         </div>
       </div>
 
@@ -214,33 +290,44 @@
       </div>
     </section>
 
-    <!-- TAB 6: SETTINGS & SECURITY -->
+    <!-- TAB 7: SETTINGS & SECURITY -->
     <section id="tab-settings" class="glass panel tab-section hidden">
       <div class="panel-header">
         <div>
-          <h2 class="panel-title">تنظیمات ضد‌فیلتر، شبکه و امنیت پنل</h2>
-          <p class="panel-desc">پیکربندی TLS Fragment، WireGuard Noise، انتخاب کارت شبکه Wi-Fi و قفل پین امنیتی.</p>
+          <h2 class="panel-title">تنظیمات هسته، Auto-Heal، ضد‌فیلتر و امنیت</h2>
+          <p class="panel-desc">پیکربندی مسیر Xray، Auto-Failover، زمان‌بند خودکار پاکسازی سرورها، TLS Fragment و قفل پین.</p>
         </div>
       </div>
 
       <div class="grid-2">
         <div class="list-item col-stack">
-          <strong>🛡️ پارامترهای ضد‌فیلتر (DPI Bypass)</strong>
+          <strong>🛡️ پارامترهای هسته، زنجیره و خودترمیمی</strong>
+          <div>
+            <label class="stat-label">مسیر فایل اجرایی xray.exe (خالی = تشخیص خودکار):</label>
+            <input type="text" id="set-core-path" class="mono mt-1" placeholder="تشخیص خودکار روی سیستم">
+            <span id="detected-core-label" class="stat-label"></span>
+          </div>
+          <label class="check-label">
+            <input type="checkbox" id="set-auto-failover"> سوییچ خودکار هنگام قطعی (Auto-Failover Watchdog)
+          </label>
+          <label class="check-label">
+            <input type="checkbox" id="set-auto-heal"> به‌روزرسانی و تست خودکار دوره‌ای سرورها (هر ۳۰ دقیقه)
+          </label>
           <label class="check-label">
             <input type="checkbox" id="set-noise"> تزریق Noise به لینک WireGuard WARP
           </label>
           <label class="check-label">
-            <input type="checkbox" id="set-fragment"> فعال‌سازی TLS Fragment در خروجی Xray JSON
+            <input type="checkbox" id="set-fragment"> فعال‌سازی TLS Fragment در اتصالات TLS
           </label>
           <div class="row-nowrap">
             <input type="text" id="set-frag-len" class="mono" placeholder="Length مثلاً 10-20">
             <input type="text" id="set-frag-int" class="mono" placeholder="Interval مثلاً 10-20">
           </div>
           <div>
-            <label class="stat-label">آی‌پی تمیز CDN پیش‌فرض (جایگزین خودکار آدرس سرورهای WS/TLS):</label>
+            <label class="stat-label">آی‌پی تمیز CDN پیش‌فرض:</label>
             <input type="text" id="set-cdn-ip" class="mono mt-1" placeholder="مثلاً 104.16.132.229">
           </div>
-          <button id="btn-save-dpi" class="btn btn-primary btn-sm">ذخیره تنظیمات شبکه</button>
+          <button id="btn-save-dpi" class="btn btn-primary btn-sm">ذخیره تنظیمات هسته و شبکه</button>
         </div>
 
         <div class="list-item col-stack">
@@ -270,7 +357,7 @@
         <div>
           <span class="badge badge-sky">لینک هوشمند چندفرمته موبایل</span>
           <h2 class="panel-title mt-2">اتصال گوشی به Aether VPN Hub</h2>
-          <p class="panel-desc">به‌صورت خودکار فرمت را بر اساس برنامه گوشی تشخیص می‌دهد (v2rayNG, Happ, Hiddify, Clash/Mihomo, Sing-box).</p>
+          <p class="panel-desc">به‌صورت خودکار فرمت را بر اساس برنامه گوشی تشخیص می‌دهد (Aether Android, v2rayNG, Happ, Hiddify, Clash/Mihomo, Sing-box).</p>
         </div>
         <div class="qr-frame qr-sm">
           <img id="sub-qr-img" src="" alt="Subscription QR">
@@ -286,10 +373,11 @@
           <label class="stat-label">فرمت خروجی سابسکریپشن:</label>
           <select id="sub-format-select" class="mt-1">
             <option value="auto">خودکار (تشخیص User-Agent)</option>
-            <option value="base64">Base64 (v2rayNG / Happ / Streisand)</option>
+            <option value="base64">Base64 (Aether Android / v2rayNG / Happ)</option>
             <option value="clash">Clash / Mihomo YAML</option>
             <option value="singbox">Sing-box / Hiddify JSON</option>
             <option value="xray">Xray Fragment JSON</option>
+            <option value="xray-chain">Xray WARP-in-VLESS Chain JSON</option>
           </select>
         </div>
       </div>

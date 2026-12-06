@@ -41,6 +41,11 @@ DEFAULT_SETTINGS: Dict[str, Any] = {
     "fragment_interval": "10-20",
     "preferred_lan_ip": "",
     "clean_cdn_ip": "",
+    "core_path": "",
+    "auto_failover": True,
+    "auto_heal_enabled": False,
+    "auto_heal_minutes": 30,
+    "chain_warp_enabled": False,
 }
 
 
