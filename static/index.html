@@ -3,448 +3,307 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:;">
-  <title>Aether VPN Hub & Manager</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;700;800&display=swap" rel="stylesheet">
-  <style>
-    body { font-family: 'Vazirmatn', sans-serif; }
-    .glass { background: rgba(26, 32, 44, 0.75); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.1); }
-  </style>
+  <title>Aether VPN Hub & Manager v2.0</title>
+  <link rel="stylesheet" href="/styles.css">
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen pb-16 selection:bg-indigo-500 selection:text-white">
+<body>
 
-  <!-- Header -->
-  <header class="sticky top-0 z-50 glass border-b border-slate-800 px-4 py-3.5 shadow-lg">
-    <div class="max-w-6xl mx-auto flex items-center justify-between">
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 to-violet-500 flex items-center justify-center shadow-lg shadow-indigo-500/30 font-black text-xl text-white">
-          ⚡
-        </div>
+  <header class="topbar glass">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-logo">⚡</div>
         <div>
-          <h1 class="text-lg font-bold text-white flex items-center gap-2">
+          <h1 class="brand-title">
             Aether VPN Manager
-            <span class="text-xs bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 px-2 py-0.5 rounded-full font-medium">ایمن & آنلاین</span>
+            <span id="status-badge" class="badge badge-ok">آنلاین v2.0</span>
           </h1>
-          <p class="text-xs text-slate-400">تلفیق Xray + WARP + Hiddify + ۳X-UI + BPB با امنیت سخت‌گیرانه</p>
+          <p class="brand-sub">تلفیق Xray + WARP Noise + Hiddify + 3X-UI + BPB Serverless</p>
         </div>
       </div>
 
-      <!-- Quick Action / Status -->
-      <div class="flex items-center gap-3">
-        <a href="#phone-sub" class="hidden sm:flex items-center gap-2 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold px-3.5 py-2 rounded-lg transition-all shadow-md shadow-indigo-600/20">
-          📱 سابسکریپشن موبایل
-        </a>
+      <div class="row">
+        <a href="#phone-sub" class="btn btn-primary btn-sm">📱 اتصال فوری گوشی</a>
+        <button id="btn-logout" class="btn btn-secondary btn-sm hidden">🔒 قفل پنل</button>
       </div>
     </div>
   </header>
 
-  <!-- Main Container -->
-  <main class="max-w-6xl mx-auto px-4 mt-6 space-y-6">
+  <!-- Lock Screen (Shown when LAN PIN auth is enabled) -->
+  <section id="lock-screen" class="container hidden">
+    <div class="glass lock-screen">
+      <div class="brand-logo mx-auto-logo">🔐</div>
+      <h2 class="panel-title">ورود به پنل Aether VPN</h2>
+      <p class="panel-desc mb-5">برای دسترسی از شبکه، پین امنیتی را وارد کنید.</p>
+      <div class="row col-center">
+        <input type="password" id="login-pin" placeholder="پین امنیتی (حداقل ۴ کاراکتر)">
+        <button id="btn-login" class="btn btn-primary w-full">ورود به داشبورد</button>
+      </div>
+    </div>
+  </section>
 
-    <!-- Top Stats Cards -->
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-      <div class="glass rounded-2xl p-4 flex items-center justify-between">
+  <!-- Main Dashboard -->
+  <main id="main-app" class="container">
+
+    <!-- Stats Cards -->
+    <div class="stats-grid">
+      <div class="glass stat-card">
         <div>
-          <span class="text-xs text-slate-400 font-medium">وضعیت سرورهای رایگان</span>
-          <div class="text-2xl font-black text-emerald-400 mt-1" id="stat-configs">۶,۴۰۰+ سرور</div>
+          <div class="stat-label">سرورهای کش / تست‌شده</div>
+          <div class="stat-val val-emerald" id="stat-configs">۰ نود</div>
         </div>
-        <div class="w-12 h-12 rounded-xl bg-emerald-500/10 flex items-center justify-center text-emerald-400 text-2xl">
-          🌐
-        </div>
+        <div class="stat-icon">🌐</div>
       </div>
 
-      <div class="glass rounded-2xl p-4 flex items-center justify-between">
+      <div class="glass stat-card">
         <div>
-          <span class="text-xs text-slate-400 font-medium">کلودفلر وارپ (WireGuard)</span>
-          <div class="text-2xl font-black text-sky-400 mt-1" id="stat-warp">آماده تولید</div>
+          <div class="stat-label">کلودفلر WARP اختصاصی</div>
+          <div class="stat-val val-sky" id="stat-warp">آماده ساخت</div>
         </div>
-        <div class="w-12 h-12 rounded-xl bg-sky-500/10 flex items-center justify-center text-sky-400 text-2xl">
-          🛡️
-        </div>
+        <div class="stat-icon">🛡️</div>
       </div>
 
-      <div class="glass rounded-2xl p-4 flex items-center justify-between">
+      <div class="glass stat-card">
         <div>
-          <span class="text-xs text-slate-400 font-medium">آی‌پی شبکه محلی (LAN)</span>
-          <div class="text-xl font-bold text-violet-400 mt-1 font-mono" id="stat-ip">127.0.0.1</div>
+          <div class="stat-label">آی‌پی وای‌فای / شبکه برای گوشی</div>
+          <div class="stat-val mono val-violet" id="stat-ip">127.0.0.1</div>
         </div>
-        <div class="w-12 h-12 rounded-xl bg-violet-500/10 flex items-center justify-center text-violet-400 text-2xl">
-          📡
-        </div>
+        <div class="stat-icon">📡</div>
       </div>
     </div>
 
     <!-- Navigation Tabs -->
-    <div class="flex items-center gap-2 border-b border-slate-800 pb-2 overflow-x-auto">
-      <button onclick="switchTab('warp')" id="tab-btn-warp" class="tab-btn px-4 py-2 text-sm font-semibold rounded-xl bg-indigo-600 text-white transition-all">
-        ⚡ کلودفلر وارپ اختصاصی
-      </button>
-      <button onclick="switchTab('subs')" id="tab-btn-subs" class="tab-btn px-4 py-2 text-sm font-semibold rounded-xl text-slate-400 hover:text-white transition-all">
-        🎁 مخزن سرورهای لایو (VLESS Reality)
-      </button>
-      <button onclick="switchTab('cleanip')" id="tab-btn-cleanip" class="tab-btn px-4 py-2 text-sm font-semibold rounded-xl text-slate-400 hover:text-white transition-all">
-        🔍 اسکنر Clean IP کلودفلر
-      </button>
-      <button onclick="switchTab('tools')" id="tab-btn-tools" class="tab-btn px-4 py-2 text-sm font-semibold rounded-xl text-slate-400 hover:text-white transition-all">
-        🛠️ اسکریپت‌های سرورلس (BPB / Serv00)
-      </button>
-    </div>
+    <nav class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="warp">⚡ WARP و ضد‌فیلتر</button>
+      <button class="tab-btn" data-tab="nodes">🎁 سرورهای لایو + تستر پینگ</button>
+      <button class="tab-btn" data-tab="scanner">🔍 اسکنر واقعی Clean IP</button>
+      <button class="tab-btn" data-tab="custom">➕ منابع و نودهای شخصی</button>
+      <button class="tab-btn" data-tab="toolkit">🛠️ اسکریپت‌های سرورلس</button>
+      <button class="tab-btn" data-tab="settings">⚙️ تنظیمات و امنیت</button>
+    </nav>
 
-    <!-- TAB 1: CLOUDFLARE WARP -->
-    <section id="tab-warp" class="tab-content space-y-4">
-      <div class="glass rounded-3xl p-6 border border-slate-800">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <!-- TAB 1: WARP -->
+    <section id="tab-warp" class="glass panel tab-section">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title">تولید و مدیریت اکانت Cloudflare WARP</h2>
+          <p class="panel-desc">ساخت کلید اختصاصی Curve25519، استخراج واقعی بایت‌های Reserved، تزریق Noise و ذخیره دائمی در دیتابیس.</p>
+        </div>
+        <div class="row">
+          <button id="btn-gen-warp" class="btn btn-sky">✨ ساخت اکانت جدید WARP</button>
+          <a href="/api/warp/download?kind=wireguard" class="btn btn-secondary btn-sm">📥 دانلود .conf</a>
+          <a href="/api/warp/download?kind=amnezia" class="btn btn-secondary btn-sm">📥 دانلود AmneziaWG</a>
+        </div>
+      </div>
+
+      <div class="warp-box">
+        <div id="warp-qr-box" class="qr-frame">
+          <span>پس از ساخت اکانت، QR نمایش داده می‌شود</span>
+        </div>
+        <div class="flex-1 min-w-240">
+          <label class="stat-label">لینک مستقیم WireGuard (مناسب v2rayN / Happ / Hiddify):</label>
+          <div class="row-nowrap my-2">
+            <input type="text" id="warp-uri-input" class="mono" readonly value="هنوز ساخته نشده است...">
+            <button id="btn-copy-warp" class="btn btn-secondary btn-sm">کپی</button>
+          </div>
+          <div class="row">
+            <span id="warp-endpoint-badge" class="badge badge-sky mono">Endpoint: -</span>
+            <span id="warp-ip-badge" class="badge mono">IP: -</span>
+            <span id="warp-reserved-badge" class="badge badge-ok mono">Reserved: -</span>
+            <span id="warp-noise-badge" class="badge badge-warn">Noise: فعال</span>
+          </div>
+          <div class="row-nowrap mt-3">
+            <input type="text" id="warp-manual-ep" class="mono" placeholder="تغییر دستی اندپوینت مثلاً 188.114.96.1:2408">
+            <button id="btn-apply-ep" class="btn btn-primary btn-sm">اعمال اندپوینت</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: LIVE NODES + HEALTH CHECK -->
+    <section id="tab-nodes" class="glass panel tab-section hidden">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title">مخزن سرورهای رایگان و تستر پینگ واقعی</h2>
+          <p class="panel-desc">تجمیع خودکار VLESS Reality / VMess / Trojan / Hysteria2 + بررسی دسترسی واقعی از اینترنت فعلی شما.</p>
+        </div>
+        <div class="row">
+          <button id="btn-refresh-nodes" class="btn btn-secondary btn-sm">🔄 دریافت مجدد</button>
+          <button id="btn-probe-nodes" class="btn btn-primary btn-sm">⚡ تست پینگ واقعی سرورها</button>
+        </div>
+      </div>
+
+      <div class="row mb-3">
+        <input type="text" id="node-search" class="flex-2 min-w-180" placeholder="جستجو بر اساس نام، کشور یا آی‌پی...">
+        <select id="node-proto-filter" class="flex-1 min-w-120">
+          <option value="all">همه پروتکل‌ها</option>
+          <option value="vless">VLESS</option>
+          <option value="vmess">VMess</option>
+          <option value="trojan">Trojan</option>
+          <option value="ss">Shadowsocks</option>
+          <option value="hy2">Hysteria2</option>
+        </select>
+        <label class="check-label">
+          <input type="checkbox" id="node-alive-only"> فقط سرورهای سالم
+        </label>
+      </div>
+
+      <div id="nodes-list" class="scroll-list">
+        <div class="stat-label empty-msg">برای بارگذاری، این تب را باز کنید یا «دریافت مجدد» را بزنید.</div>
+      </div>
+    </section>
+
+    <!-- TAB 3: REAL SCANNER -->
+    <section id="tab-scanner" class="glass panel tab-section hidden">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title">اسکنر واقعی WARP Handshake و CDN TLS</h2>
+          <p class="panel-desc">تست واقعی پاسخ رمزنگاری WireGuard (Noise_IKpsk2) برای WARP و تست TLS + /cdn-cgi/trace برای دامنه‌های کلودفلر.</p>
+        </div>
+        <div class="row">
+          <button id="btn-scan-warp" class="btn btn-sky btn-sm">🛡️ اسکن اندپوینت WARP (UDP)</button>
+          <button id="btn-scan-cdn" class="btn btn-primary btn-sm">☁️ اسکن آی‌پی تمیز CDN (TLS 443)</button>
+        </div>
+      </div>
+
+      <div id="scanner-results" class="scroll-list">
+        <div class="stat-label empty-msg">یکی از دو اسکنر بالا را اجرا کنید تا سریع‌ترین آی‌پی‌های واقعی روی نت فعلی شما پیدا شوند.</div>
+      </div>
+    </section>
+
+    <!-- TAB 4: CUSTOM SUBS & NODES -->
+    <section id="tab-custom" class="glass panel tab-section hidden">
+      <div class="grid-2">
+        <div>
+          <h3 class="panel-title mb-3">منابع سابسکریپشن (Subscription Sources)</h3>
+          <div class="row-nowrap mb-3">
+            <input type="text" id="new-sub-name" placeholder="نام منبع">
+            <input type="url" id="new-sub-url" class="mono" placeholder="https://...">
+            <button id="btn-add-sub" class="btn btn-primary btn-sm">افزودن</button>
+          </div>
+          <div id="sub-sources-list" class="scroll-list max-h-290"></div>
+        </div>
+
+        <div>
+          <h3 class="panel-title mb-3">کانفیگ‌های تکی شخصی (Manual Nodes)</h3>
+          <div class="row-nowrap mb-3">
+            <input type="text" id="new-node-uri" class="mono" placeholder="vless://... یا trojan://... یا vmess://...">
+            <button id="btn-add-node" class="btn btn-primary btn-sm">ذخیره</button>
+          </div>
+          <div id="custom-nodes-list" class="scroll-list max-h-290"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: TOOLKIT & SERVERLESS SCRIPTS -->
+    <section id="tab-toolkit" class="glass panel tab-section hidden">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title">اسکریپت‌های سرورلس و استقرار ابری رایگان</h2>
+          <p class="panel-desc">تمامی اسکریپت‌های Cloudflare Workers/Pages (مدل BPB)، Serv00، HuggingFace Docker و Google Apps Script.</p>
+        </div>
+      </div>
+
+      <div id="toolkit-grid" class="grid-2 mb-4"></div>
+
+      <div id="toolkit-preview-box" class="hidden">
+        <div class="panel-header mb-2">
+          <strong id="toolkit-preview-title" class="mono"></strong>
+          <button id="btn-copy-toolkit" class="btn btn-secondary btn-sm">📋 کپی کل کد</button>
+        </div>
+        <pre id="toolkit-preview-code" class="code-viewer"></pre>
+      </div>
+    </section>
+
+    <!-- TAB 6: SETTINGS & SECURITY -->
+    <section id="tab-settings" class="glass panel tab-section hidden">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title">تنظیمات ضد‌فیلتر، شبکه و امنیت پنل</h2>
+          <p class="panel-desc">پیکربندی TLS Fragment، WireGuard Noise، انتخاب کارت شبکه Wi-Fi و قفل پین امنیتی.</p>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="list-item col-stack">
+          <strong>🛡️ پارامترهای ضد‌فیلتر (DPI Bypass)</strong>
+          <label class="check-label">
+            <input type="checkbox" id="set-noise"> تزریق Noise به لینک WireGuard WARP
+          </label>
+          <label class="check-label">
+            <input type="checkbox" id="set-fragment"> فعال‌سازی TLS Fragment در خروجی Xray JSON
+          </label>
+          <div class="row-nowrap">
+            <input type="text" id="set-frag-len" class="mono" placeholder="Length مثلاً 10-20">
+            <input type="text" id="set-frag-int" class="mono" placeholder="Interval مثلاً 10-20">
+          </div>
           <div>
-            <h2 class="text-xl font-bold text-white flex items-center gap-2">
-              تولید اکانت امن Cloudflare WARP
-            </h2>
-            <p class="text-sm text-slate-400 mt-1">
-              تولید کلیدهای Curve25519، اتصال امن به API کلودفلر و ایجاد کانفیگ اختصاصی WireGuard با نرخ‌محدودسازی محافظتی.
-            </p>
+            <label class="stat-label">آی‌پی تمیز CDN پیش‌فرض (جایگزین خودکار آدرس سرورهای WS/TLS):</label>
+            <input type="text" id="set-cdn-ip" class="mono mt-1" placeholder="مثلاً 104.16.132.229">
           </div>
-          <button onclick="generateWarp()" id="btn-gen-warp" class="bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white font-bold px-6 py-3 rounded-2xl shadow-lg shadow-indigo-600/30 transition-all flex items-center justify-center gap-2">
-            <span>✨ ساخت کانفیگ جدید وارپ</span>
-          </button>
+          <button id="btn-save-dpi" class="btn btn-primary btn-sm">ذخیره تنظیمات شبکه</button>
         </div>
 
-        <div id="warp-result" class="mt-6 pt-6 border-t border-slate-800/80 space-y-4">
-          <div class="p-4 rounded-2xl bg-slate-900/60 border border-slate-800 flex flex-col md:flex-row items-center gap-6">
-            <div id="warp-qr-box" class="w-36 h-36 bg-slate-800 rounded-2xl flex items-center justify-center p-2 border border-slate-700">
-              <span class="text-xs text-slate-400 text-center">بارکد پس از ساخت نمایش داده می‌شود</span>
-            </div>
-            <div class="flex-1 space-y-3 w-full">
-              <div>
-                <label class="text-xs text-slate-400 font-medium">لینک اتصال مستقیم WireGuard (مخصوص v2rayN و گوشی):</label>
-                <div class="flex items-center gap-2 mt-1">
-                  <input type="text" id="warp-uri-input" readonly value="هنوز ساخته نشده است..." class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs font-mono text-slate-300">
-                  <button onclick="copyToClipboard('warp-uri-input')" class="bg-slate-800 hover:bg-slate-700 text-white text-xs px-3 py-2 rounded-xl transition">کپی</button>
-                </div>
-              </div>
-              <div class="flex flex-wrap gap-2 text-xs">
-                <span class="px-2.5 py-1 bg-slate-800 rounded-lg text-slate-300" id="warp-endpoint-badge">اندپوینت: 162.159.192.1:2408</span>
-                <span class="px-2.5 py-1 bg-slate-800 rounded-lg text-slate-300" id="warp-ip-badge">آی‌پی کلاینت: 172.16.0.2</span>
-                <span class="px-2.5 py-1 bg-emerald-500/20 text-emerald-400 rounded-lg">Aether Free Unlimited</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- TAB 2: LIVE SUBSCRIPTIONS -->
-    <section id="tab-subs" class="tab-content hidden space-y-4">
-      <div class="glass rounded-3xl p-6 border border-slate-800">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
+        <div class="list-item col-stack">
+          <strong>🔐 امنیت پنل و توکن سابسکریپشن</strong>
           <div>
-            <h2 class="text-xl font-bold text-white">مخزن سرورهای لایو VLESS Reality</h2>
-            <p class="text-sm text-slate-400 mt-1">سرورهای تست‌شده و پالایش‌شده با ایمن‌سازی کامل خروجی در برابر حملات تزریق کد.</p>
+            <label class="stat-label">تنظیم پین جدید (برای محافظت از پنل روی شبکه Wi-Fi):</label>
+            <input type="password" id="set-new-pin" class="mt-1" placeholder="پین جدید (حداقل ۴ کاراکتر)">
           </div>
-          <button onclick="loadSubs()" class="bg-slate-800 hover:bg-slate-700 text-white font-semibold text-xs px-4 py-2.5 rounded-xl transition flex items-center gap-2">
-            🔄 به‌روزرسانی لیست سرورها
-          </button>
-        </div>
-
-        <div id="subs-list" class="space-y-2 max-h-[460px] overflow-y-auto pr-1">
-          <div class="text-center py-10 text-slate-500">در حال بارگذاری سرورها...</div>
+          <label class="check-label">
+            <input type="checkbox" id="set-lan-auth"> نیاز به پین هنگام باز کردن از گوشی/شبکه (LAN Auth)
+          </label>
+          <label class="check-label">
+            <input type="checkbox" id="set-sub-token-req"> الزامی کردن توکن خصوصی در لینک /api/sub
+          </label>
+          <div class="row">
+            <button id="btn-save-security" class="btn btn-primary btn-sm">اعمال امنیت</button>
+            <button id="btn-rotate-token" class="btn btn-secondary btn-sm">🔄 تغییر توکن سابسکریپشن</button>
+            <button id="btn-clear-pin" class="btn btn-danger btn-sm">حذف پین</button>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- TAB 3: CLEAN IP SCANNER -->
-    <section id="tab-cleanip" class="tab-content hidden space-y-4">
-      <div class="glass rounded-3xl p-6 border border-slate-800">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
-          <div>
-            <h2 class="text-xl font-bold text-white">اسکنر زنده‌ی آی‌پی تمیز کلودفلر</h2>
-            <p class="text-sm text-slate-400 mt-1">تست لتنسی و پیدا کردن سریع‌ترین پورت‌ها و آی‌پی‌های بدون فیلتر روی نت فعلی شما.</p>
-          </div>
-          <button onclick="runCleanIpScan()" id="btn-scan" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs px-5 py-2.5 rounded-xl transition flex items-center gap-2">
-            ⚡ شروع اسکن زنده
-          </button>
+    <!-- SMART PHONE SUBSCRIPTION BANNER -->
+    <section id="phone-sub" class="glass panel sub-banner">
+      <div class="panel-header">
+        <div>
+          <span class="badge badge-sky">لینک هوشمند چندفرمته موبایل</span>
+          <h2 class="panel-title mt-2">اتصال گوشی به Aether VPN Hub</h2>
+          <p class="panel-desc">به‌صورت خودکار فرمت را بر اساس برنامه گوشی تشخیص می‌دهد (v2rayNG, Happ, Hiddify, Clash/Mihomo, Sing-box).</p>
         </div>
-
-        <div id="cleanip-results" class="space-y-2">
-          <div class="text-center py-8 text-slate-500 text-sm">برای شروع، دکمه‌ی «شروع اسکن زنده» را بزنید.</div>
-        </div>
-      </div>
-    </section>
-
-    <!-- TAB 4: TOOLS & SCRIPTS -->
-    <section id="tab-tools" class="tab-content hidden space-y-4">
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <!-- BPB / Worker Card -->
-        <div class="glass rounded-2xl p-5 border border-slate-800 space-y-3">
-          <div class="flex items-center gap-3">
-            <span class="text-2xl">☁️</span>
-            <div>
-              <h3 class="font-bold text-white">ورکر کلودفلر (BPB & VLESS)</h3>
-              <p class="text-xs text-slate-400">معماری سرورلس بدون نیاز به سرور</p>
-            </div>
-          </div>
-          <p class="text-xs text-slate-300 leading-relaxed">
-            کد کامل جاوااسکریپت و الگوی سرورلس Cloudflare Pages/Workers بر پایه معماری BPB.
-          </p>
-          <a href="/Free_VPN_Toolkit/04_Cloudflare_Worker/worker.js" download class="inline-block bg-slate-800 hover:bg-slate-700 text-white text-xs px-3.5 py-2 rounded-xl transition">
-            📥 دانلود فایل worker.js
-          </a>
-        </div>
-
-        <!-- Serv00 Card -->
-        <div class="glass rounded-2xl p-5 border border-slate-800 space-y-3">
-          <div class="flex items-center gap-3">
-            <span class="text-2xl">🖥️</span>
-            <div>
-              <h3 class="font-bold text-white">هاست رایگان لینوکس Serv00</h3>
-              <p class="text-xs text-slate-400">اسکریپت خودکار نصب Xray با SSH</p>
-            </div>
-          </div>
-          <p class="text-xs text-slate-300 leading-relaxed">
-            اسکریپت شل `install_serv00.sh` برای اجرای تک‌کلیک داخل هاست رایگان Serv00.
-          </p>
-          <a href="/Free_VPN_Toolkit/07_Serv00_Setup/install_serv00.sh" download class="inline-block bg-slate-800 hover:bg-slate-700 text-white text-xs px-3.5 py-2 rounded-xl transition">
-            📥 دانلود install_serv00.sh
-          </a>
-        </div>
-      </div>
-    </section>
-
-    <!-- DYNAMIC PHONE SUBSCRIPTION BANNER -->
-    <section id="phone-sub" class="glass rounded-3xl p-6 border border-indigo-500/30 bg-gradient-to-br from-indigo-950/40 to-slate-900 shadow-2xl space-y-4">
-      <div class="flex flex-col md:flex-row md:items-center justify-between gap-6">
-        <div class="space-y-2">
-          <span class="px-3 py-1 rounded-full text-xs font-bold bg-indigo-500/20 text-indigo-400 border border-indigo-500/30">لینک هوشمند مخصوص موبایل</span>
-          <h2 class="text-xl font-bold text-white">اتصال فوری گوشی به سرورهای Aether VPN</h2>
-          <p class="text-xs text-slate-300 max-w-xl leading-relaxed">
-            این لینک سابسکریپشن به صورت زنده تمام کانفیگ‌های وارپ و نودهای فعال Reality را به فرمت استاندارد V2Ray و Hiddify تبدیل می‌کند. کافیست آن را داخل گوشی کپی کنید.
-          </p>
-        </div>
-
-        <div class="flex items-center gap-4">
-          <div class="p-2 bg-white rounded-2xl shadow-lg w-28 h-28 flex items-center justify-center">
-            <img id="sub-qr-img" src="" alt="QR" class="w-full h-full object-contain">
-          </div>
+        <div class="qr-frame qr-sm">
+          <img id="sub-qr-img" src="" alt="Subscription QR">
         </div>
       </div>
 
-      <div class="flex items-center gap-2 pt-2">
-        <input type="text" id="phone-sub-url" readonly value="" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-xs font-mono text-indigo-300">
-        <button onclick="copyToClipboard('phone-sub-url')" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs px-5 py-2.5 rounded-xl transition whitespace-nowrap">
-          کپی لینک
-        </button>
+      <div class="row mb-3">
+        <div class="flex-1 min-w-200">
+          <label class="stat-label">کارت شبکه / IP برای اتصال گوشی (از یک Wi-Fi مشترک):</label>
+          <select id="lan-ip-select" class="mono mt-1"></select>
+        </div>
+        <div class="flex-1 min-w-180">
+          <label class="stat-label">فرمت خروجی سابسکریپشن:</label>
+          <select id="sub-format-select" class="mt-1">
+            <option value="auto">خودکار (تشخیص User-Agent)</option>
+            <option value="base64">Base64 (v2rayNG / Happ / Streisand)</option>
+            <option value="clash">Clash / Mihomo YAML</option>
+            <option value="singbox">Sing-box / Hiddify JSON</option>
+            <option value="xray">Xray Fragment JSON</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row-nowrap">
+        <input type="text" id="phone-sub-url" class="mono" readonly value="">
+        <button id="btn-copy-sub" class="btn btn-primary">کپی لینک</button>
       </div>
     </section>
 
   </main>
 
-  <script>
-    let currentTab = 'warp';
+  <div id="toast" class="toast hidden"></div>
 
-    function switchTab(tab) {
-      document.querySelectorAll('.tab-btn').forEach(btn => {
-        btn.classList.remove('bg-indigo-600', 'text-white');
-        btn.classList.add('text-slate-400');
-      });
-      document.querySelectorAll('.tab-content').forEach(c => c.classList.add('hidden'));
-
-      const activeBtn = document.getElementById('tab-btn-' + tab);
-      const activeContent = document.getElementById('tab-' + tab);
-      if (activeBtn && activeContent) {
-        activeBtn.classList.add('bg-indigo-600', 'text-white');
-        activeBtn.classList.remove('text-slate-400');
-        activeContent.classList.remove('hidden');
-      }
-
-      if (tab === 'subs') loadSubs();
-    }
-
-    async function init() {
-      try {
-        const res = await fetch('/api/status');
-        const data = await res.json();
-        document.getElementById('stat-ip').textContent = data.lan_ip;
-        document.getElementById('phone-sub-url').value = data.phone_sub_url;
-        document.getElementById('sub-qr-img').src = '/api/qr?text=' + encodeURIComponent(data.phone_sub_url);
-      } catch (e) {
-        console.error('Initialization error:', e);
-      }
-    }
-
-    async function generateWarp() {
-      const btn = document.getElementById('btn-gen-warp');
-      btn.textContent = 'در حال تولید کلید و ثبت اکانت...';
-      btn.disabled = true;
-
-      try {
-        const res = await fetch('/api/warp/generate');
-        const r = await res.json();
-        if (r.success) {
-          const d = r.data;
-          document.getElementById('warp-uri-input').value = d.uri;
-          document.getElementById('warp-endpoint-badge').textContent = 'اندپوینت: ' + d.endpoint;
-          document.getElementById('warp-ip-badge').textContent = 'آی‌پی: ' + d.v4;
-          document.getElementById('stat-warp').textContent = 'فعال و متصل';
-
-          const qrBox = document.getElementById('warp-qr-box');
-          qrBox.textContent = '';
-          const img = document.createElement('img');
-          img.src = '/api/qr?text=' + encodeURIComponent(d.uri);
-          img.className = 'w-full h-full object-contain rounded-xl';
-          img.alt = 'WARP QR';
-          qrBox.appendChild(img);
-        } else {
-          alert('خطا در تولید وارپ: ' + (r.error || 'ناشناخته'));
-        }
-      } catch (err) {
-        alert('خطای ارتباط با سرور: ' + err);
-      } finally {
-        btn.textContent = '✨ ساخت کانفیگ جدید وارپ';
-        btn.disabled = false;
-      }
-    }
-
-    // Secure DOM rendering to eliminate XSS
-    async function loadSubs() {
-      const box = document.getElementById('subs-list');
-      box.textContent = '';
-      const loading = document.createElement('div');
-      loading.className = 'text-center py-6 text-slate-400';
-      loading.textContent = 'در حال دریافت و اعتبارسنجی سرورها...';
-      box.appendChild(loading);
-
-      try {
-        const res = await fetch('/api/free-subs?limit=30');
-        const r = await res.json();
-        box.textContent = '';
-
-        if (r.success && r.configs) {
-          r.configs.forEach((item, idx) => {
-            const div = document.createElement('div');
-            div.className = 'p-3 rounded-xl bg-slate-900/70 border border-slate-800 flex items-center justify-between text-xs gap-3 hover:border-slate-700 transition';
-
-            const left = document.createElement('div');
-            left.className = 'flex items-center gap-2.5 truncate';
-
-            const badge = document.createElement('span');
-            badge.className = 'w-6 h-6 rounded-lg bg-indigo-500/10 text-indigo-400 flex items-center justify-center font-bold text-[10px]';
-            badge.textContent = idx + 1;
-
-            const name = document.createElement('span');
-            name.className = 'font-medium text-slate-200 truncate';
-            name.textContent = item.remark || 'VLESS Node';
-
-            const type = document.createElement('span');
-            type.className = 'px-2 py-0.5 rounded text-[10px] bg-slate-800 text-slate-400';
-            type.textContent = item.type || 'Reality';
-
-            left.appendChild(badge);
-            left.appendChild(name);
-            left.appendChild(type);
-
-            const copyBtn = document.createElement('button');
-            copyBtn.className = 'bg-slate-800 hover:bg-slate-700 text-white px-3 py-1.5 rounded-lg transition whitespace-nowrap';
-            copyBtn.textContent = 'کپی کانفیگ';
-            copyBtn.addEventListener('click', () => {
-              navigator.clipboard.writeText(item.uri);
-              alert('کانفیگ با موفقیت کپی شد!');
-            });
-
-            div.appendChild(left);
-            div.appendChild(copyBtn);
-            box.appendChild(div);
-          });
-        }
-      } catch (e) {
-        box.textContent = '';
-        const errDiv = document.createElement('div');
-        errDiv.className = 'text-center py-6 text-rose-400';
-        errDiv.textContent = 'خطا در بارگذاری سرورها';
-        box.appendChild(errDiv);
-      }
-    }
-
-    // Secure DOM rendering for clean IP results
-    async function runCleanIpScan() {
-      const btn = document.getElementById('btn-scan');
-      const box = document.getElementById('cleanip-results');
-      btn.textContent = 'در حال تست پکت‌ها...';
-      btn.disabled = true;
-
-      box.textContent = '';
-      const scanning = document.createElement('div');
-      scanning.className = 'text-center py-6 text-slate-400';
-      scanning.textContent = 'در حال اسکن رنج‌های کلودفلر...';
-      box.appendChild(scanning);
-
-      try {
-        const res = await fetch('/api/scan-clean-ip');
-        const r = await res.json();
-        box.textContent = '';
-
-        if (r.success && r.clean_ips) {
-          r.clean_ips.forEach(c => {
-            const div = document.createElement('div');
-            div.className = 'p-3 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-between text-xs';
-
-            const left = document.createElement('div');
-            left.className = 'flex items-center gap-3';
-
-            const ipText = document.createElement('span');
-            ipText.className = 'font-mono text-emerald-400 font-bold';
-            ipText.textContent = c.ip + ':' + c.port;
-
-            const proto = document.createElement('span');
-            proto.className = 'text-slate-400';
-            proto.textContent = c.type;
-
-            left.appendChild(ipText);
-            left.appendChild(proto);
-
-            const right = document.createElement('div');
-            right.className = 'flex items-center gap-2';
-
-            const lat = document.createElement('span');
-            lat.className = 'px-2 py-0.5 rounded font-mono ' + (c.latency < 80 ? 'bg-emerald-500/20 text-emerald-400' : 'bg-amber-500/20 text-amber-400');
-            lat.textContent = c.latency + ' ms';
-
-            const copyIpBtn = document.createElement('button');
-            copyIpBtn.className = 'bg-slate-800 hover:bg-slate-700 text-white px-2.5 py-1 rounded';
-            copyIpBtn.textContent = 'کپی آی‌پی';
-            copyIpBtn.addEventListener('click', () => {
-              navigator.clipboard.writeText(c.ip);
-              alert('آی‌پی کپی شد: ' + c.ip);
-            });
-
-            right.appendChild(lat);
-            right.appendChild(copyIpBtn);
-
-            div.appendChild(left);
-            div.appendChild(right);
-            box.appendChild(div);
-          });
-        }
-      } catch (e) {
-        box.textContent = '';
-        const errDiv = document.createElement('div');
-        errDiv.className = 'text-center py-6 text-rose-400';
-        errDiv.textContent = 'خطا در اسکن آی‌پی';
-        box.appendChild(errDiv);
-      } finally {
-        btn.textContent = '⚡ شروع اسکن زنده';
-        btn.disabled = false;
-      }
-    }
-
-    function copyToClipboard(id) {
-      const el = document.getElementById(id);
-      if (el) {
-        el.select();
-        navigator.clipboard.writeText(el.value);
-        alert('در کلیپ‌بورد کپی شد!');
-      }
-    }
-
-    init();
-  </script>
+  <script src="/app.js"></script>
 </body>
 </html>

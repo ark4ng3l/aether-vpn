@@ -1,76 +1,88 @@
-# ⚡ Aether VPN Hub & Manager
+# ⚡ Aether VPN Hub & Manager (v2.0)
 
-> **سامانه یکپارچه، سبک و مدرن مدیریت پروکسی و فیلترشکن با تلفیق برترین فناوری‌های ضد‌سانسور و اتصال به منابع ۱۰۰٪ رایگان**  
-> *Aether VPN: An all-in-one lightweight proxy management hub & client ecosystem combining next-gen anti-censorship tools with built-in free resources.*
+> **سامانه یکپارچه، سبک، امن و آفلاین‌پسند برای مدیریت پروکسی و عبور از فیلترینگ با تجمیع برترین فناوری‌های متن‌باز و اتصال به منابع ۱۰۰٪ رایگان**  
+> *Aether VPN: A hardened, persistent, multi-protocol proxy hub & subscription manager inspired by the best open-source circumvention projects.*
 
 ---
 
-## 🌟 درباره پروژه (About Aether VPN)
+## 🌟 درباره پروژه (About Aether VPN v2.0)
 
-پروژه **Aether VPN** با هدف ایجاد یک راه‌حل جامع، در دسترس و بدون هزینه برای عبور از اختلالات شدید اینترنت طراحی شده است. این سیستم با ادغام نقاط قوت برترین پروژه‌های مطرح جامعه متن‌باز، امکان مدیریت، تولید و توزیع کانفیگ‌های اختصاصی و رایگان را به سادگی فراهم می‌کند.
+پروژه **Aether VPN** با تلفیق قابلیت‌های کلیدی برترین پروژه‌های متن‌باز جامعه ایران و جهان، یک هاب مرکزی سبک برای کامپیوتر و موبایل ارائه می‌دهد که بدون نیاز به خرید سرور، اکانت اختصاصی WARP می‌سازد، آی‌پی‌های تمیز واقعی را اسکن می‌کند، سرورهای رایگان را روی اینترنت شما تست پینگ می‌گیرد و خروجی استاندارد برای تمام کلاینت‌های موبایل و دسکتاپ تولید می‌کند.
 
 ```mermaid
 flowchart TD
-    User["کلاینت / گوشی / کامپیوتر"] -->|"دریافت هوشمند (/api/sub)"| Hub["Aether VPN Hub"]
+    Mobile["گوشی / کلاینت (v2rayNG, Happ, Hiddify, Clash, Sing-box)"] -->|"دریافت چندفرمته (/api/sub)"| Hub["Aether VPN v2.0 (Port 3101)"]
     
-    subgraph DeployOptions["روش‌های استقرار"]
-        Hub --> Local["لوکال / اپلیکیشن (Port 3101)"]
-        Hub --> CF["کلودفلر سرورلس (Cloudflare Pages & Workers)"]
+    subgraph Core["هسته مدولار (aether_core)"]
+        Hub --> DB["SQLite Persistence + PIN/Token Security"]
+        Hub --> Net["Wi-Fi/LAN Adapter Detector (حذف TUN/WSL)"]
+        Hub --> Scan["Real WireGuard Noise_IKpsk2 & TLS /cdn-cgi/trace Scanner"]
+        Hub --> Probe["Concurrent TCP/TLS Node Health Tester"]
+        Hub --> Fmt["Multi-Format Engine (Base64, Clash YAML, Sing-box, Xray Fragment)"]
     end
 
-    subgraph FreeResources["منابع و هسته‌های تلفیق‌شده"]
-        Hub -->|"تولید کلید و اسکن اختصاصی"| W["Cloudflare WARP (WireGuard)"]
-        Hub -->|"پالایش و تست زنده"| R["VLESS Reality (Xray Core)"]
-        Hub -->|"تست لتنسی لحظه‌ای"| CIP["Clean IP Scanner"]
-        Hub -->|"پروکسی سرورلس"| WRK["Cloudflare Workers & Google Apps Script"]
+    subgraph Serverless["پکیج سرورلس داخل مخزن (toolkit/)"]
+        Hub --> CFW["Cloudflare Worker (VLESS-WS)"]
+        Hub --> CFP["Cloudflare Pages Function (مدل BPB)"]
+        Hub --> S00["Serv00 FreeBSD Installer"]
+        Hub --> HF["HuggingFace 16GB RAM Docker"]
+        Hub --> GAS["Google Apps Script Relay"]
     end
 ```
 
 ---
 
-## 🚀 ویژگی‌های کلیدی (Key Features)
+## 🚀 ویژگی‌های نسخه جدید (v2.0 Highlights)
 
-* **⚡ تولید ۱-کلیک اکانت اختصاصی Cloudflare WARP:** ساخت کلیدهای Curve25519، ثبت در API کلودفلر و تولید کانفیگ استاندارد WireGuard با انتخاب کمترین لتنسی.
-* **🎁 مخزن سرورهای لایو VLESS Reality:** تجمیع و پایش مداوم بیش از ۶,۴۰۰ سرور فعال از سراسر دنیا بدون نیاز به خرید سرور.
-* **🔍 اسکنر اختصاصی Clean IP:** اسکن رنج‌های بدون فیلتر کلودفلر در اینترنت ایران به منظور دستیابی به حداکثر سرعت دانلود.
-* **📱 سرور سابسکریپشن هوشمند موبایل (`/api/sub`):** ارائه لینک سابسکریپشن داینامیک و بارکد QR سازگار با تمامی کلاینت‌های اندروید و آیفون (v2rayNG, Hiddify, Happ, Streisand, V2Box).
-* **☁️ قابلیت استقرار ۲ گانه:** هم به صورت پنل لوکال پایتون و هم به صورت پنل سرورلس روی **Cloudflare Workers / Pages** بدون نیاز به روشن ماندن سیستم.
-* **🎨 داشبورد وب مدرن و واکنش‌گرا:** رابط کاربری دارک‌مود با پشتیبانی کامل از زبان فارسی و قابلیت اجرا در مرورگر موبایل و دسکتاپ.
+* **🛡️ اسکنر واقعی به جای پینگ صوری:**
+  * **اسکنر WARP (UDP):** ساخت پکت رمزنگاری‌شده واقعی **WireGuard Handshake Initiation (`Noise_IKpsk2`)** و اندازه‌گیری RTT واقعی پاسخ سرورهای کلودفلر.
+  * **اسکنر CDN (TLS 443):** برقراری اتصال واقعی TLS و فراخوانی `/cdn-cgi/trace` با نمایش دیتاسنتر کلودفلر (`colo`) و لتنسی دقیق.
+* **⚡ ژنراتور پیشرفته Cloudflare WARP:**
+  * استخراج خودکار ۳ بایت واقعی **`reserved`** از `client_id` کلودفلر، پشتیبانی از پارامترهای ضد‌فیلتر **WireGuard Noise**، خروجی `.conf` استاندارد و **AmneziaWG**، و ذخیره دائمی در SQLite.
+* **🎁 تجمیع و تستر سلامت سرورهای لایو:**
+  * پشتیبانی از **VLESS (Reality/WS/XHTTP)**، **VMess**، **Trojan**، **Shadowsocks** و **Hysteria2** همراه با تست پینگ هم‌زمان و حذف نودهای ازکارافتاده، plus مدیریت منابع و نودهای شخصی.
+* **📱 سرور سابسکریپشن هوشمند چندفرمته (`/api/sub`):**
+  * تشخیص خودکار کلاینت از طریق `User-Agent` یا پارامتر `?format=` برای تحویل **Base64**، **Clash/Mihomo YAML**، **Sing-box JSON** و **Xray ClientHello Fragment JSON**.
+* **📡 انتخاب هوشمند آی‌پی وای‌فای (LAN IP Selector):**
+  * تشخیص و جداسازی کارت‌های شبکه واقعی `Wi-Fi`/`Ethernet` از آداپتورهای مجازی (`tun0`, `WSL`, `Hyper-V`) تا گوشی همیشه به آدرس درست متصل شود.
+* **🔐 امنیت سخت‌گیرانه و کارکرد آفلاین:**
+  * بدون هیچ وابستگی به CDN خارجی، اعمال **Strict CSP** بدون `'unsafe-inline'`، پاکسازی XSS در DOM، محافظت در برابر SSRF و پیمایش مسیر، قفل **PIN امنیتی** روی شبکه و توکن خصوصی سابسکریپشن.
 
 ---
 
-## 🛠️ نحوه نصب و اجرا (Quick Start)
+## 🛠️ نصب و اجرا (Quick Start)
 
-### روش ۱: اجرای لوکال (Local Dashboard)
 ```bash
-pip install fastapi uvicorn cryptography qrcode pillow
+pip install -r requirements.txt
 python server.py
 ```
-سپس در مرورگر خود آدرس زیر را باز کنید:
+سپس در مرورگر وارد آدرس زیر شوید:  
 👉 `http://localhost:3101`
 
-### روش ۲: استقرار سرورلس روی Cloudflare Pages / Workers
-با الهام از معماری BPB، کدهای فرانت‌اند و ورکر را مستقیماً روی پلن رایگان Cloudflare Pages دیپلوی کنید تا بدون نیاز به سیستم روشن، پنل همیشه از هر کجای دنیا در دسترس باشد.
+### اجرای تست‌های خودکار:
+```bash
+pytest -v
+```
 
 ---
 
 ## 🙏 تقدیر و تشکر از رفرنس‌ها (Special Thanks & Acknowledgments)
 
-این پروژه با الهام از تلاش‌های خستگی‌ناپذیر نخبگان و توسعه‌دهندگان جامعه متن‌باز ایران و جهان شکل گرفته است. از تک‌تک پروژه‌ها و سازندگان زیر صمیمانه سپاسگزاری و قدردانی می‌کنیم:
+این پروژه با الهام از تلاش‌های ارزشمند نخبگان و توسعه‌دهندگان جامعه متن‌باز ایران و جهان ساخته شده است. از تمام پروژه‌ها و سازندگان زیر صمیمانه قدردانی می‌کنیم:
 
 | پروژه / مرجع | توسعه‌دهنده / سازمان | نقش و الهام در این پروژه |
 | :--- | :--- | :--- |
-| **[BPB-Worker-Panel](https://github.com/bia-pain-bache/BPB-Worker-Panel)** | **@bia-pain-bache** | **شاهکار و پیشگام معماری پنل‌های سرورلس و استقرار پنل وب روی Cloudflare Pages/KV** |
-| **[Xray-core](https://github.com/XTLS/Xray-core)** | **Team XTLS & @rprx** | خالق پروتکل‌های انقلابی VLESS و REALITY و موتور پردازش ترافیک مدرن |
-| **[PurVPN](https://github.com/davudsedft/purvpn)** | **@davudsedft** | الهام‌بخش رویکرد همه‌فن‌حریف (All-in-One)، تونلینگ ترکیبی و پیاده‌سازی WARP |
-| **[Hiddify-Manager](https://github.com/hiddify/Hiddify-Manager)** | **@hiddify Team** | الگوی طلایی استقرار خودکار، معماری چندکاربره و پرتال هوشمند سابسکریپشن |
+| **[BPB-Worker-Panel](https://github.com/bia-pain-bache/BPB-Worker-Panel)** | **@bia-pain-bache** | پیشگام معماری پنل‌های سرورلس روی Cloudflare Pages/KV و فناوری TLS Fragment |
+| **[Xray-core](https://github.com/XTLS/Xray-core)** | **Team XTLS & @rprx** | خالق پروتکل‌های انقلابی VLESS، REALITY، XHTTP و موتور پردازش ترافیک مدرن |
+| **[PurVPN](https://github.com/davudsedft/purvpn)** | **@davudsedft** | الهام‌بخش رویکرد همه‌فن‌حریف (All-in-One)، AmneziaWG و پیاده‌سازی ضد DPI وارپ |
+| **[Hiddify-Manager](https://github.com/hiddify/Hiddify-Manager)** | **@hiddify Team** | الگوی معماری چندپروتکله Sing-box، مسیردهی ایران و پرتال هوشمند سابسکریپشن |
 | **[Happ (Proxy Utility)](https://github.com/happ-proxy)** | **@happ-proxy Team** | الهام‌بخش طراحی مینیمال، سبک و تجربه کاربری بهینه‌سازی‌شده برای موبایل و iOS |
-| **[3X-UI](https://github.com/MHSanaei/3x-ui)** | **@MHSanaei (محمدحسین سنایی)** | معماری قدرتمند مدیریت ورودی‌ها (Inbounds)، فال‌بک‌ها و کنترل دسترسی‌ها |
-| **[x-ui](https://github.com/alireza0/x-ui)** | **@alireza0 (علیرضا)** | پیشگام و آغازگر توسعه پنل‌های مدرن در ایران، سیستم انقضا از اولین اتصال و نوآوری‌های ربات |
-| **Community Subscriptions** | **@barry-far & @MatinGhanbari** | اشتراک‌گذاری و پایش خودکار مخازن سابسکریپشن‌های رایگان برای عموم کاربران |
+| **[3X-UI](https://github.com/MHSanaei/3x-ui)** | **@MHSanaei (محمدحسین سنایی)** | معماری قدرتمند مدیریت سابسکریپشن، تشخیص User-Agent کلاینت‌ها و کنترل دسترسی |
+| **[x-ui](https://github.com/alireza0/x-ui)** | **@alireza0 (علیرضا)** | پیشگام توسعه پنل‌های مدرن در ایران و استانداردسازی مدیریت نودها |
+| **Community Subscriptions** | **@barry-far & @MatinGhanbari** | اشتراک‌گذاری و پایش مداوم مخازن سابسکریپشن‌های رایگان برای عموم کاربران |
 
 ---
 
 ## 📄 لایسنس (License)
 
-این پروژه تحت مجوز متن‌باز **MIT License** منتشر شده است. استفاده، مطالعه، تغییر و بازنشر آن برای همگان آزاد و رایگان است.
+این پروژه تحت مجوز متن‌باز **MIT License** منتشر شده است.

@@ -8,3 +8,7 @@ env/
 .DS_Store
 Thumbs.db
 *.log
+data/
+*.db
+*.db-journal
+.pytest_cache/
